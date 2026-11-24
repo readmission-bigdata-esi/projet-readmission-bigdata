@@ -311,9 +311,10 @@ Tâche : **classification binaire** — `label = 1` si le patient est réhospita
 | — | Variables, préparation, métriques communes | `batch/ml_commun.py` | — | ✅ |
 | 1 | Découpage par patient : 70 % entraînement, 10 % validation, 20 % test | `batch/ml_decoupage.py` | `/data/ml/{train,validation,test}` | ✅ |
 | 2 | Références simples + régression logistique (technique 1) | `batch/ml_reference.py` | `/data/ml/resultats/` | ✅ |
-| 3 | Random Forest et Gradient-Boosted Trees (techniques 2 et 3), comparaison | `batch/ml_comparaison.py` | `/data/ml/resultats/` | à venir |
+| 3 | Random Forest et Gradient-Boosted Trees (techniques 2 et 3), comparaison, compromis selon le seuil | `batch/ml_comparaison.py` | `/data/ml/resultats/` | à venir |
 | 4 | Tuning du Random Forest (grille évaluée sur la validation) | `batch/ml_tuning_rf.py` | `/data/ml/resultats/random_forest_tuning` | à venir |
-| 5 | Modèle final versionné, test de rechargement et d'inférence, analyse des erreurs | `batch/ml_modele_final.py` | `/models/readmission/v1` | à venir |
+| 5 | Modèle final versionné, test de rechargement et d'inférence | `batch/ml_modele_final.py` | `/models/readmission/v1` | à venir |
+| 6 | Analyse des faux positifs et faux négatifs du modèle final | `batch/ml_erreurs.py` | `/data/ml/resultats/analyse_erreurs` | à venir |
 
 ### 7.2 Lancement
 
@@ -424,7 +425,7 @@ Job Structured Streaming qui charge le modèle versionné au démarrage et préd
 
 | Étudiant | Livrable 1 | Livrable 2 | Livrable 3 (en cours) |
 |---|---|---|---|
-| BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique |
-| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques |
-| ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final versionné, test d'inférence, analyse des faux positifs / faux négatifs |
+| BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique, script de démo |
+| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs |
+| ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final versionné, test d'inférence sur événements bruts, clôture du livrable |
 | KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest |

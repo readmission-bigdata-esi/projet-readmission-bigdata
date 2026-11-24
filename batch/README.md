@@ -54,6 +54,7 @@ Les jobs ML importent `ml_commun.py` (même dossier) : chemins HDFS, liste des v
 | 3 | `ml_comparaison.py` | `/data/ml/*` | `/data/ml/resultats/{random_forest,gbt}` + tableau comparatif |
 | 4 | `ml_tuning_rf.py` | `/data/ml/train`, `/data/ml/validation` | `/data/ml/resultats/random_forest_tuning` |
 | 5 | `ml_modele_final.py` | meilleurs paramètres du tuning | `/models/readmission/v1` (PipelineModel + `metadata.json`) |
+| 6 | `ml_erreurs.py` | modèle `/models/readmission/LATEST` + `/data/ml/test` | `/data/ml/resultats/analyse_erreurs` |
 
 ## Fonctions de `ml_commun.py`
 
