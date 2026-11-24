@@ -374,9 +374,44 @@ Matrice de confusion de la régression logistique (test) :
 - AUC ROC de 0,66 : le signal est réel mais modéré, ce qui est cohérent avec la littérature sur ce jeu de données (variables administratives, pas de données cliniques fines).
 - Variables qui augmentent le plus le risque (coefficients, modalités présentes dans ≥ 1 % des séjours) : sortie vers un **autre établissement de soins** (codes 22, 5, 2, 3), diagnostic secondaire de néoplasme, néphrologie, **hospitalisations antérieures** (`number_inpatient`), diagnostic principal **diabète**. Le retour à domicile (`discharge_disposition_id = 1`) diminue le risque.
 
-### 7.5 Captures — livrable 3
+### 7.5 Exécution sur le cluster — livrable 3
 
-*À ajouter après l'exécution complète de la chaîne sur le cluster.*
+**L3 · Découpage par patient** (`ml_decoupage.py`, cluster Spark 4.1.3, 24/11/2026) :
+
+```text
+===== DÉCOUPAGE PAR PATIENT =====
+jeu          séjours  patients  réadmis <30j    taux
+train          69830     49108          7926  11.35%
+validation      9972      7115          1140  11.43%
+test           19541     13767          2248  11.50%
+
+Patients présents dans deux jeux : 0 (attendu : 0)
+```
+
+**L3 · Références simples et régression logistique** (`ml_reference.py`, même exécution) :
+
+```text
+----- Référence 1 : classe majoritaire (toujours 0) -----
+                  prédit 0   prédit 1
+  réel 0 (non)      17293          0
+  réel 1 (<30 j)     2248          0
+  precision=0.0  rappel=0.0  f1=0.0  exactitude=0.885
+
+----- Référence 2 : règle métier number_inpatient >= 2 -----
+                  prédit 0   prédit 1
+  réel 0 (non)      15119       2174
+  réel 1 (<30 j)     1640        608
+  precision=0.2185  rappel=0.2705  f1=0.2417  exactitude=0.8048
+
+----- Régression logistique (seuil 0.524 choisi sur la validation) -----
+                  prédit 0   prédit 1
+  réel 0 (non)      12888       4405
+  réel 1 (<30 j)     1164       1084
+  precision=0.1975  rappel=0.4822  f1=0.2802  exactitude=0.715  seuil=0.524  auc_roc=0.6611  auc_pr=0.2138
+  entraînement : 27.4 s, 250 variables après encodage
+```
+
+*Captures des étapes suivantes (comparaison, tuning, modèle final, analyse des erreurs) : à ajouter par chaque responsable.*
 
 ---
 
