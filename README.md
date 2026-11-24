@@ -285,7 +285,7 @@ Get-Content infra/postgres/queries.sql | docker exec -i postgres psql -U readmis
 
 | |
 |---|
-| [![](docs/captures/20_l2_postgres_schema.png)](docs/captures/20_l2_postgres_schema.png) |
+| [![](docs/captures/22_l2_postgres_schema.png)](docs/captures/22_l2_postgres_schema.png) |
 | **L2 · PostgreSQL – schéma** : structure de la table `indicateurs` (`\d indicateurs`). |
 
 ---

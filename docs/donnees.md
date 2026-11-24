@@ -38,8 +38,10 @@ Un événement Kafka = **la sortie d'hôpital d'un patient diabétique** (un sé
 - `encounter_id` et `patient_nbr`, qui sont des identifiants ;
 - `readmitted`, qui est la cible.
 
-## Qualité des données (traitements prévus au livrable 2)
-- **Valeurs manquantes :** les `?` sont remplacés par `null` dès l'ingestion.
-- **Patients décédés ou en soins palliatifs** (`discharge_disposition_id` ∈ {11, 13, 14, 19, 20, 21}) : ils ne peuvent pas être réadmis et sont donc exclus.
-- **Sexe invalide :** suppression des lignes `Unknown/Invalid`.
-- **Plusieurs séjours par patient :** le découpage entraînement / test se fait **par patient** pour éviter la fuite de données.
+## Qualité des données (traitements appliqués)
+- **Valeurs manquantes :** les `?` sont remplacés par `null` dès l'ingestion (`ingestion/schema.py`) ; `preparation.py` remplace ensuite les valeurs texte manquantes par `Unknown`.
+- **Doublons :** suppression sur `encounter_id` (premier événement reçu conservé) ; 0 doublon dans l'archive actuelle.
+- **Patients décédés ou en soins palliatifs** (`discharge_disposition_id` ∈ {11, 13, 14, 19, 20, 21}) : ils ne peuvent pas être réadmis et sont exclus (2 423 séjours) → 99 343 séjours conservés.
+- **`weight`** (≈ 97 % vide) est retiré.
+- **Sexe `Unknown/Invalid` :** 3 séjours seulement ; ils sont conservés (catégorie à part, sans effet mesurable sur les résultats).
+- **Plusieurs séjours par patient :** le découpage entraînement / validation / test du livrable 3 se fait **par patient** (`batch/ml_decoupage.py`) pour éviter la fuite de données.
