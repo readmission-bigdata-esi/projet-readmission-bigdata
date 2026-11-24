@@ -40,3 +40,49 @@ Dix requêtes Spark SQL sur `/data/clean/readmission` (taux global, âge, sexe, 
 ## export_postgres.py
 
 Lit tous les sous-dossiers de `/data/indicators/` et les écrit par JDBC dans la table `indicateurs` (mode `overwrite` + `truncate` : la structure de `infra/postgres/init.sql` est conservée, la colonne `calcule_le` est remplie automatiquement). Requêtes de contrôle : `infra/postgres/queries.sql`.
+
+---
+
+# Pipeline ML — livrable 3
+
+Les jobs ML importent `ml_commun.py` (même dossier) : chemins HDFS, liste des variables, étapes de préparation du `Pipeline`, poids de classe, choix du seuil et métriques. Tout nouveau job ML doit passer par ces fonctions pour que les modèles soient comparables.
+
+| Ordre | Script | Entrée | Sortie |
+|---|---|---|---|
+| 1 | `ml_decoupage.py` | `/data/clean/readmission` | `/data/ml/train`, `/data/ml/validation`, `/data/ml/test` |
+| 2 | `ml_reference.py` | `/data/ml/*` | `/data/ml/resultats/{reference_majoritaire,reference_regle,regression_logistique}` |
+| 3 | `ml_comparaison.py` | `/data/ml/*` | `/data/ml/resultats/{random_forest,gbt}` + tableau comparatif |
+| 4 | `ml_tuning_rf.py` | `/data/ml/train`, `/data/ml/validation` | `/data/ml/resultats/random_forest_tuning` |
+| 5 | `ml_modele_final.py` | meilleurs paramètres du tuning | `/models/readmission/v1` (PipelineModel + `metadata.json`) |
+
+## Fonctions de `ml_commun.py`
+
+| Fonction | Rôle |
+|---|---|
+| `charger_jeux(spark)` | lit train / validation / test et ajoute la colonne `poids` (classe 1 ≈ 4,4, classe 0 ≈ 0,56) à l'entraînement |
+| `pipeline(classifieur)` | `Pipeline` = étape SQL de normalisation + `StringIndexer` + `OneHotEncoder` + `VectorAssembler` + classifieur |
+| `avec_proba(predictions)` | ajoute `p1`, probabilité de réadmission |
+| `choisir_seuil(pred_validation)` | seuil qui maximise le F1 **sur la validation** |
+| `metriques(pred_test, seuil)` | matrice de confusion, précision, rappel, F1, exactitude, AUC ROC, AUC PR |
+| `afficher(nom, m)` / `enregistrer_resultats(spark, nom, dict)` | affichage console / écriture JSON dans `/data/ml/resultats/<nom>` |
+| `noms_features(df_transforme)` | noms lisibles des 250 variables (coefficients, importances) |
+
+Exemple minimal pour un nouveau modèle :
+
+```python
+train, validation, test = mc.charger_jeux(spark)
+modele = mc.pipeline(RandomForestClassifier(labelCol=mc.LABEL, weightCol=mc.POIDS, seed=mc.GRAINE)).fit(train)
+seuil = mc.choisir_seuil(mc.avec_proba(modele.transform(validation)))
+m = mc.metriques(mc.avec_proba(modele.transform(test)), seuil=seuil)
+mc.afficher("Random Forest", m)
+```
+
+## Résultats actuels
+
+Découpage : 69 830 / 9 972 / 19 541 séjours (49 108 / 7 115 / 13 767 patients), 0 patient commun, ≈ 11,4 % de réadmis dans chaque jeu.
+
+| Modèle (test) | Précision | Rappel | F1 | AUC ROC |
+|---|---|---|---|---|
+| Classe majoritaire | 0 | 0 | 0 | — |
+| Règle `number_inpatient >= 2` | 0,219 | 0,271 | 0,242 | — |
+| Régression logistique | 0,198 | 0,482 | 0,280 | 0,661 |

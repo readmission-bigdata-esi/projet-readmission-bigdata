@@ -13,10 +13,11 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 4. [Démarrage rapide](#4-démarrage-rapide)
 5. [Livrable 1 — Cluster et couche d'ingestion](#5-livrable-1--cluster-et-couche-dingestion)
 6. [Livrable 2 — Analyse batch](#6-livrable-2--analyse-batch)
-7. [Livrables 3 et 4 — à venir](#7-livrables-3-et-4--à-venir)
-8. [Documentation](#8-documentation)
-9. [Organisation du dépôt](#9-organisation-du-dépôt)
-10. [Équipe et contributions](#10-équipe-et-contributions)
+7. [Livrable 3 — Pipeline ML](#7-livrable-3--pipeline-ml)
+8. [Livrable 4 — à venir](#8-livrable-4--à-venir)
+9. [Documentation](#9-documentation)
+10. [Organisation du dépôt](#10-organisation-du-dépôt)
+11. [Équipe et contributions](#11-équipe-et-contributions)
 
 ---
 
@@ -37,8 +38,8 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 |---|---|---|---|
 | **1** | Cluster Docker, figure d'architecture, couche d'ingestion Kafka → HDFS | ✅ terminé | [§ 5](#5-livrable-1--cluster-et-couche-dingestion) |
 | **2** | Kafka → Spark → HDFS → analyse batch (préparation des données, indicateurs Spark SQL, export PostgreSQL) | ✅ terminé | [§ 6](#6-livrable-2--analyse-batch) |
-| **3** | Pipeline ML : 3 modèles, tuning du Random Forest, modèle versionné | à venir | [§ 7](#7-livrables-3-et-4--à-venir) |
-| **4** | Inférence en streaming → PostgreSQL → tableau de bord | à venir | [§ 7](#7-livrables-3-et-4--à-venir) |
+| **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés, tuning du Random Forest, modèle versionné | 🔄 en cours | [§ 7](#7-livrable-3--pipeline-ml) |
+| **4** | Inférence en streaming → PostgreSQL → tableau de bord | à venir | [§ 8](#8-livrable-4--à-venir) |
 
 ---
 
@@ -290,16 +291,101 @@ Get-Content infra/postgres/queries.sql | docker exec -i postgres psql -U readmis
 
 ---
 
-## 7. Livrables 3 et 4 — à venir
+## 7. Livrable 3 — Pipeline ML
 
-| Livrable | Contenu prévu |
-|---|---|
-| **3** | Lecture de `/data/clean/readmission` ; découpage entraînement / test ; 3 modèles Spark MLlib comparés (dont Random Forest) ; tuning du Random Forest ; matrice de confusion, précision, rappel, F1 ; pipeline sauvegardé et versionné. |
-| **4** | Job Structured Streaming qui charge le modèle au démarrage et prédit sur les nouveaux événements Kafka ; écriture des prédictions dans PostgreSQL ; tableau de bord (bonus). |
+**Attendu :** modèle **évalué, versionné et prêt pour l'inférence**. 🔄 en cours
+
+Tâche : **classification binaire** — `label = 1` si le patient est réhospitalisé dans les 30 jours (11,4 % des séjours). Jobs PySpark lancés sur le cluster, détails dans [batch/README.md](batch/README.md).
+
+**Règles suivies (exigences de la fiche) :**
+- **Découpage par patient** : 23 % des patients ont plusieurs séjours ; un même `patient_nbr` est toujours dans un seul jeu (pas de fuite entre entraînement et test).
+- **Transformations apprises sur l'entraînement uniquement** : nettoyage, encodage et assemblage des variables sont des étapes du `Pipeline` Spark ML, ajustées sur le jeu d'entraînement puis enregistrées avec le modèle — le streaming du livrable 4 appliquera le même pipeline aux événements Kafka bruts.
+- **Seules les variables connues à la sortie du patient** (`docs/donnees.md`) ; `encounter_id`, `patient_nbr` et `readmitted` n'entrent jamais dans le modèle.
+- **Déséquilibre des classes** : poids de classe à l'entraînement, seuil de décision choisi sur la **validation** (F1 maximal), métriques calculées sur le **test** seulement.
+- **Référence simple** avant les modèles, puis **3 techniques** comparées et **tuning** du Random Forest.
+
+### 7.1 Chaîne de traitement
+
+| Ordre | Étape | Script | Sortie (HDFS) | État |
+|---|---|---|---|---|
+| — | Variables, préparation, métriques communes | `batch/ml_commun.py` | — | ✅ |
+| 1 | Découpage par patient : 70 % entraînement, 10 % validation, 20 % test | `batch/ml_decoupage.py` | `/data/ml/{train,validation,test}` | ✅ |
+| 2 | Références simples + régression logistique (technique 1) | `batch/ml_reference.py` | `/data/ml/resultats/` | ✅ |
+| 3 | Random Forest et Gradient-Boosted Trees (techniques 2 et 3), comparaison | `batch/ml_comparaison.py` | `/data/ml/resultats/` | à venir |
+| 4 | Tuning du Random Forest (grille évaluée sur la validation) | `batch/ml_tuning_rf.py` | `/data/ml/resultats/random_forest_tuning` | à venir |
+| 5 | Modèle final versionné, test de rechargement et d'inférence, analyse des erreurs | `batch/ml_modele_final.py` | `/models/readmission/v1` | à venir |
+
+### 7.2 Lancement
+
+Prérequis : livrable 2 exécuté (`/data/clean/readmission` présent dans HDFS).
+
+```powershell
+docker exec spark-master /opt/spark/bin/spark-submit /opt/app/batch/ml_decoupage.py
+docker exec spark-master /opt/spark/bin/spark-submit /opt/app/batch/ml_reference.py
+```
+
+### 7.3 Variables du modèle
+
+| Famille | Variables | Traitement |
+|---|---|---|
+| Séjour et historique | `time_in_hospital`, `num_lab_procedures`, `num_procedures`, `num_medications`, `number_diagnoses`, `number_outpatient`, `number_emergency`, `number_inpatient` | numériques (manquant → 0) |
+| Dérivées | âge (`[70-80)` → 75), visites de l'année précédente (somme), nombre d'antidiabétiques rares prescrits, nombre de doses modifiées (Up / Down) | numériques |
+| Admission / sortie | `admission_type_id`, `discharge_disposition_id`, `admission_source_id` | codes traités comme catégories |
+| Patient / séjour | `race`, `gender`, `payer_code`, `medical_specialty`, `max_glu_serum`, `A1Cresult`, `change`, `diabetesMed` | catégories (manquant → `Unknown`) |
+| Traitements | 8 antidiabétiques prescrits dans ≥ 1 % des séjours (`insulin`, `metformin`, `glipizide`, `glyburide`, `pioglitazone`, `rosiglitazone`, `glimepiride`, `repaglinide`) | catégories No / Steady / Up / Down |
+| Diagnostics | `diag_1`, `diag_2`, `diag_3` regroupés en 10 familles ICD-9 (Diabète, Circulatoire, Respiratoire…) | catégories |
+
+Encodage : `StringIndexer` + `OneHotEncoder` (modalité inconnue acceptée), puis `VectorAssembler` → **250 variables**.
+
+### 7.4 Résultats
+
+**Découpage par patient** (`ml_decoupage.py`) :
+
+| Jeu | Séjours | Patients | Réadmis < 30 j | Taux |
+|---|---|---|---|---|
+| Entraînement | 69 830 | 49 108 | 7 926 | 11,35 % |
+| Validation | 9 972 | 7 115 | 1 140 | 11,43 % |
+| Test | 19 541 | 13 767 | 2 248 | 11,50 % |
+
+Patients présents dans deux jeux : **0**. Le taux de réadmission est le même dans les trois jeux.
+
+**Évaluation sur le test** (19 541 séjours, classe 1 = réadmis < 30 jours) :
+
+| Modèle | Précision | Rappel | F1 | AUC ROC | AUC PR |
+|---|---|---|---|---|---|
+| Référence 1 : classe majoritaire (toujours « non ») | 0 | 0 | 0 | — | — |
+| Référence 2 : règle `number_inpatient >= 2` | 0,219 | 0,271 | 0,242 | — | — |
+| Régression logistique (seuil 0,524) | 0,198 | **0,482** | **0,280** | 0,661 | 0,214 |
+| Random Forest | | | | | |
+| Gradient-Boosted Trees | | | | | |
+| Random Forest réglé (tuning) | | | | | |
+
+Matrice de confusion de la régression logistique (test) :
+
+| | prédit non | prédit réadmis |
+|---|---|---|
+| **réellement non** | 12 888 | 4 405 (faux positifs) |
+| **réellement réadmis** | 1 164 (faux négatifs) | 1 084 |
+
+**Lecture :**
+- La classe majoritaire atteint 88,5 % d'exactitude sans détecter **aucun** réadmis : l'exactitude n'est pas une métrique utilisable ici.
+- La régression logistique **détecte 48 % des réadmissions** (contre 27 % pour la règle métier) ; en contrepartie, environ 4 alertes sur 5 sont des faux positifs. Pour un suivi post-hospitalisation (appel, consultation), un faux positif coûte peu, un faux négatif coûte une réhospitalisation : on privilégie le rappel.
+- AUC ROC de 0,66 : le signal est réel mais modéré, ce qui est cohérent avec la littérature sur ce jeu de données (variables administratives, pas de données cliniques fines).
+- Variables qui augmentent le plus le risque (coefficients, modalités présentes dans ≥ 1 % des séjours) : sortie vers un **autre établissement de soins** (codes 22, 5, 2, 3), diagnostic secondaire de néoplasme, néphrologie, **hospitalisations antérieures** (`number_inpatient`), diagnostic principal **diabète**. Le retour à domicile (`discharge_disposition_id = 1`) diminue le risque.
+
+### 7.5 Captures — livrable 3
+
+*À ajouter après l'exécution complète de la chaîne sur le cluster.*
 
 ---
 
-## 8. Documentation
+## 8. Livrable 4 — à venir
+
+Job Structured Streaming qui charge le modèle versionné au démarrage et prédit sur les nouveaux événements Kafka ; écriture des prédictions dans PostgreSQL ; tableau de bord (bonus).
+
+---
+
+## 9. Documentation
 
 | Document | Contenu |
 |---|---|
@@ -312,7 +398,7 @@ Get-Content infra/postgres/queries.sql | docker exec -i postgres psql -U readmis
 
 ---
 
-## 9. Organisation du dépôt
+## 10. Organisation du dépôt
 
 ```
 ├── docker-compose.yml        # cluster complet, versions fixées
@@ -334,11 +420,11 @@ Get-Content infra/postgres/queries.sql | docker exec -i postgres psql -U readmis
 
 ---
 
-## 10. Équipe et contributions
+## 11. Équipe et contributions
 
-| Étudiant | Livrable 1 | Livrable 2 |
-|---|---|---|
-| BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo |
-| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL |
-| ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet |
-| KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 |
+| Étudiant | Livrable 1 | Livrable 2 | Livrable 3 (en cours) |
+|---|---|---|---|
+| BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique |
+| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques |
+| ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final versionné, test d'inférence, analyse des faux positifs / faux négatifs |
+| KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest |
