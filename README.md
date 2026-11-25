@@ -414,6 +414,35 @@ Patients présents dans deux jeux : 0 (attendu : 0)
 *Captures des étapes suivantes (comparaison, tuning, modèle final, analyse des erreurs) : à ajouter par chaque responsable.*
 
 ---
+### Démonstration automatique
+
+Pour lancer les jobs disponibles du livrable 3 :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/demo_livrable3.ps1
+```
+
+Le script démarre les services, lance les jobs ML disponibles et affiche les résultats stockés dans HDFS.
+
+### Réglage Random Forest
+
+Huit configurations Random Forest ont été testées. Le meilleur modèle est choisi selon l’AUC-PR sur le jeu de validation.
+
+| Essai | Arbres | Profondeur | Min. instances | AUC-PR validation | F1 validation |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 50 | 6 | 1 | 0.1311 | 0.2426 |
+| 2 | 50 | 10 | 1 | 0.1337 | 0.2524 |
+| 3 | 100 | 6 | 1 | 0.1536 | 0.2353 |
+| 4 | 100 | 10 | 1 | 0.1326 | 0.2353 |
+| 5 | 100 | 10 | 5 | 0.1449 | 0.2443 |
+| 6 | 150 | 10 | 1 | 0.1530 | 0.2571 |
+| 7 | 150 | 14 | 1 | 0.1389 | 0.2366 |
+| 8 | 150 | 14 | 5 | 0.1458 | 0.2446 |
+
+Le meilleur réglage est : `numTrees=100`, `maxDepth=6`, `minInstancesPerNode=1`, `featureSubsetStrategy=sqrt`.
+
+Sur le jeu de test, le modèle réglé obtient : précision `0.1563`, rappel `0.7217`, F1-score `0.2570`, AUC-ROC `0.6604` et AUC-PR `0.1925`.
+
 
 ## 8. Livrable 4 — à venir
 
