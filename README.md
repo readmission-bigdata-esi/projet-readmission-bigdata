@@ -443,6 +443,19 @@ Le meilleur réglage est : `numTrees=100`, `maxDepth=6`, `minInstancesPerNode=1`
 
 Sur le jeu de test, le modèle réglé obtient : précision `0.1563`, rappel `0.7217`, F1-score `0.2570`, AUC-ROC `0.6604` et AUC-PR `0.1925`.
 
+### Captures d’exécution
+
+**Grille des 8 essais Random Forest**
+
+![Grille de tuning Random Forest](docs/captures/28_ml_grille_tuning.png)
+
+**Meilleur modèle et métriques sur le jeu de test**
+
+![Résultats du meilleur Random Forest](docs/captures/29_ml_meilleur_random_forest.png)
+
+**Résultats enregistrés dans HDFS**
+
+![Résultats HDFS du tuning](docs/captures/30_ml_resultats_hdfs.png)
 
 ## 8. Livrable 4 — à venir
 
