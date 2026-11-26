@@ -31,6 +31,7 @@ RESULTATS_PATH = f"{ML_PATH}/resultats"
 
 LABEL = "label"           # 1 = réadmis dans les 30 jours
 POIDS = "poids"           # poids de classe (déséquilibre 11 % / 89 %)
+# graine aléatoire fixe : mêmes résultats à chaque exécution
 GRAINE = 42
 
 # Découpage par patient : un patient (patient_nbr) tombe toujours dans le même jeu.
@@ -93,7 +94,9 @@ def requete_preparation():
     - antidiabétiques rares résumés par un compteur ; nombre de doses modifiées (Up / Down) pendant le séjour ;
     - diagnostics ICD-9 regroupés en 10 familles (plusieurs centaines de codes sinon).
     """
+    # n_ : variables numériques (null -> 0)
     exprs = [f"CAST(coalesce(`{c}`, 0) AS DOUBLE) AS n_{c}" for c in NUMERIQUES]
+    # '[70-80)' -> 70 + 5 = 75 (milieu de la tranche d'âge)
     exprs.append("CAST(coalesce(regexp_extract(age, '([0-9]+)', 1), '50') AS DOUBLE) + 5 AS n_age")
     exprs.append("CAST(coalesce(number_outpatient, 0) + coalesce(number_emergency, 0)"
                  " + coalesce(number_inpatient, 0) AS DOUBLE) AS n_visites_annee")
@@ -103,9 +106,11 @@ def requete_preparation():
     modifie = " + ".join(f"CASE WHEN `{m}` IN ('Up', 'Down') THEN 1 ELSE 0 END"
                          for m in MEDICAMENTS + MEDICAMENTS_RARES)
     exprs.append(f"CAST({modifie} AS DOUBLE) AS n_doses_modifiees")
+    # c_ : variables catégorielles (null ou vide -> 'Unknown')
     exprs += [f"coalesce(CAST(`{c}` AS STRING), 'Unknown') AS {_cat(c)}" for c in CODES]
     exprs += [f"coalesce(nullif(trim(`{c}`), ''), 'Unknown') AS {_cat(c)}" for c in TEXTE + MEDICAMENTS]
     exprs += [f"{_famille_icd9(c)} AS {_cat(c)}" for c in DIAGNOSTICS]
+    # __THIS__ désigne le DataFrame reçu par l'étape SQLTransformer
     return "SELECT *, " + ",\n       ".join(exprs) + "\nFROM __THIS__"
 
 
@@ -115,6 +120,8 @@ def etapes_preparation():
     StringIndexer / OneHotEncoder sont appris sur le jeu d'entraînement uniquement ;
     handleInvalid='keep' : une modalité jamais vue (nouvel événement en streaming) ne fait pas échouer la prédiction.
     """
+    # 1) SQL : normalisation  2) StringIndexer : texte -> numéro de modalité
+    # 3) OneHotEncoder : numéro -> vecteur de 0/1  4) VectorAssembler : tout dans la colonne 'features'
     sql = SQLTransformer(statement=requete_preparation())
     index = StringIndexer(inputCols=CATEGORIES, outputCols=[f"i_{c}" for c in CATEGORIES],
                           handleInvalid="keep", stringOrderType="frequencyDesc")
@@ -148,6 +155,7 @@ def ajouter_poids(df):
     """Poids 'équilibrés' : w = N / (2 * N_classe). La classe 1 (11 %) pèse environ 8 fois plus."""
     total = df.count()
     positifs = df.filter(F.col(LABEL) == 1).count()
+    # ex. train : 69 830 séjours dont 7 926 réadmis -> w1 ≈ 4,4 et w0 ≈ 0,56
     w1 = total / (2.0 * positifs)
     w0 = total / (2.0 * (total - positifs))
     return df.withColumn(POIDS, F.when(F.col(LABEL) == 1, F.lit(w1)).otherwise(F.lit(w0)))
@@ -170,6 +178,7 @@ def metriques(df, seuil=None, col_prediction=None):
     else:
         pred = F.col(col_prediction).cast("int")
     y = F.col(LABEL)
+    # vp / fp / fn / vn : vrais positifs, faux positifs, faux négatifs, vrais négatifs
     r = df.select(
         F.sum(((pred == 1) & (y == 1)).cast("int")).alias("vp"),
         F.sum(((pred == 1) & (y == 0)).cast("int")).alias("fp"),
@@ -177,6 +186,8 @@ def metriques(df, seuil=None, col_prediction=None):
         F.sum(((pred == 0) & (y == 0)).cast("int")).alias("vn"),
     ).first()
     vp, fp, fn, vn = (int(r[k] or 0) for k in ("vp", "fp", "fn", "vn"))
+    # précision : parmi les séjours signalés, part vraiment réadmis
+    # rappel : parmi les réadmis, part bien signalés ; F1 : moyenne harmonique des deux
     precision = vp / (vp + fp) if vp + fp else 0.0
     rappel = vp / (vp + fn) if vp + fn else 0.0
     f1 = 2 * precision * rappel / (precision + rappel) if precision + rappel else 0.0
@@ -206,6 +217,7 @@ def choisir_seuil(predictions_validation):
     La validation (~10 000 lignes) est ramenée sur le driver : quelques centaines de Ko.
     """
     lignes = predictions_validation.select("p1", LABEL).collect()
+    # Tri par probabilité décroissante : chaque probabilité est testée comme seuil
     lignes.sort(key=lambda r: -r["p1"])
     total_pos = sum(r[LABEL] for r in lignes)
     meilleur, vp, fp = (0.0, 0.5), 0, 0
