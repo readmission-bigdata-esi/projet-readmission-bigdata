@@ -312,8 +312,8 @@ Tâche : **classification binaire** — `label = 1` si le patient est réhospita
 | 1 | Découpage par patient : 70 % entraînement, 10 % validation, 20 % test | `batch/ml_decoupage.py` | `/data/ml/{train,validation,test}` | ✅ |
 | 2 | Références simples + régression logistique (technique 1) | `batch/ml_reference.py` | `/data/ml/resultats/` | ✅ |
 | 3 | Random Forest et Gradient-Boosted Trees (techniques 2 et 3), comparaison, compromis selon le seuil | `batch/ml_comparaison.py` | `/data/ml/resultats/` | à venir |
-| 4 | Tuning du Random Forest (grille évaluée sur la validation) | `batch/ml_tuning_rf.py` | `/data/ml/resultats/random_forest_tuning` | à venir |
-| 5 | Modèle final versionné, test de rechargement et d'inférence | `batch/ml_modele_final.py` | `/models/readmission/v1` | à venir |
+| 4 | Tuning du Random Forest (grille évaluée sur la validation) | `batch/ml_tuning_rf.py` | `/data/ml/resultats/random_forest_tuning` | ✅ |
+| 5 | Modèle final versionné, test de rechargement et d'inférence | `batch/ml_modele_final.py` | `/models/readmission/v1` | ✅ |
 | 6 | Analyse des faux positifs et faux négatifs du modèle final | `batch/ml_erreurs.py` | `/data/ml/resultats/analyse_erreurs` | à venir |
 
 ### 7.2 Lancement
@@ -323,6 +323,8 @@ Prérequis : livrable 2 exécuté (`/data/clean/readmission` présent dans HDFS)
 ```powershell
 docker exec spark-master /opt/spark/bin/spark-submit /opt/app/batch/ml_decoupage.py
 docker exec spark-master /opt/spark/bin/spark-submit /opt/app/batch/ml_reference.py
+docker exec spark-master /opt/spark/bin/spark-submit /opt/app/batch/ml_tuning_rf.py
+docker exec spark-master /opt/spark/bin/spark-submit /opt/app/batch/ml_modele_final.py
 ```
 
 ### 7.3 Variables du modèle
@@ -356,10 +358,11 @@ Patients présents dans deux jeux : **0**. Le taux de réadmission est le même 
 |---|---|---|---|---|---|
 | Référence 1 : classe majoritaire (toujours « non ») | 0 | 0 | 0 | — | — |
 | Référence 2 : règle `number_inpatient >= 2` | 0,219 | 0,271 | 0,242 | — | — |
-| Régression logistique (seuil 0,524) | 0,198 | **0,482** | **0,280** | 0,661 | 0,214 |
+| Régression logistique (seuil 0,524) | 0,198 | 0,482 | **0,280** | 0,661 | 0,214 |
 | Random Forest | | | | | |
 | Gradient-Boosted Trees | | | | | |
-| Random Forest réglé (tuning) | | | | | |
+| Random Forest réglé (tuning, seuil 0,475) | 0,186 | **0,550** | 0,279 | 0,666 | 0,215 |
+| **Modèle final : Random Forest réglé, versionné `v1`** | 0,186 | **0,550** | 0,279 | 0,666 | 0,215 |
 
 Matrice de confusion de la régression logistique (test) :
 
@@ -373,6 +376,35 @@ Matrice de confusion de la régression logistique (test) :
 - La régression logistique **détecte 48 % des réadmissions** (contre 27 % pour la règle métier) ; en contrepartie, environ 4 alertes sur 5 sont des faux positifs. Pour un suivi post-hospitalisation (appel, consultation), un faux positif coûte peu, un faux négatif coûte une réhospitalisation : on privilégie le rappel.
 - AUC ROC de 0,66 : le signal est réel mais modéré, ce qui est cohérent avec la littérature sur ce jeu de données (variables administratives, pas de données cliniques fines).
 - Variables qui augmentent le plus le risque (coefficients, modalités présentes dans ≥ 1 % des séjours) : sortie vers un **autre établissement de soins** (codes 22, 5, 2, 3), diagnostic secondaire de néoplasme, néphrologie, **hospitalisations antérieures** (`number_inpatient`), diagnostic principal **diabète**. Le retour à domicile (`discharge_disposition_id = 1`) diminue le risque.
+
+Matrice de confusion du modèle final (test) :
+
+| | prédit non | prédit réadmis |
+|---|---|---|
+| **réellement non** | 11 895 | 5 398 (faux positifs) |
+| **réellement réadmis** | 1 011 (faux négatifs) | 1 237 |
+
+**Lecture du modèle final :** le Random Forest réglé détecte **55 % des réadmissions** (48 % pour la
+régression logistique). En contrepartie, environ 4 alertes sur 5 sont de fausses alertes (précision 0,186).
+Le F1 (0,279) et l'AUC PR (0,215) sont proches de la régression logistique : le gain est surtout sur le
+rappel, ce qui correspond à l'objectif de suivi post-hospitalisation (un faux négatif coûte une
+réhospitalisation, un faux positif coûte un appel).
+
+#### Versionnage du modèle final
+
+Le job `batch/ml_modele_final.py` réentraîne le pipeline complet (préparation + forêt) avec les meilleurs
+paramètres du tuning (150 arbres, profondeur 14, `minInstancesPerNode` 5, `sqrt`) et choisit le seuil sur la
+validation (0,4746). Le test ne sert qu'à l'évaluation. Le seuil est inscrit dans le modèle : la colonne
+`prediction` l'applique directement. Le modèle est sauvegardé dans HDFS, sans jamais écraser une version :
+
+- `/models/readmission/vN` : le `PipelineModel` (ici `v1`) ;
+- `/models/readmission/vN/metadata.json` : version, date UTC, version de Spark, paramètres, seuil, métriques
+  du test, effectifs des jeux (séjours et patients), liste des variables brutes ;
+- `/models/readmission/LATEST` : fichier texte contenant la version à charger (`v1`).
+
+**Chargement par le streaming (livrable 4)** : le job lit `/models/readmission/LATEST`, puis charge
+`PipelineModel.load("/models/readmission/" + version)` et l'applique aux événements Kafka bruts. Le modèle
+embarque sa préparation : aucun prétraitement n'est à refaire.
 
 ### 7.5 Exécution sur le cluster — livrable 3
 
@@ -456,6 +488,44 @@ Sur le jeu de test, le modèle réglé obtient : précision `0.1563`, rappel `0.
 **Résultats enregistrés dans HDFS**
 
 ![Résultats HDFS du tuning](docs/captures/30_ml_resultats_hdfs.png)
+
+### Modèle final versionné
+
+**L3 · Modèle final** (`ml_modele_final.py`, cluster Spark 4.1.3, 26/11/2026) :
+
+```text
+Paramètres lus dans hdfs://namenode:8020/data/ml/resultats/random_forest_tuning : {'numTrees': 150, 'maxDepth': 14, 'minInstancesPerNode': 5, 'featureSubsetStrategy': 'sqrt'}
+Entraînement terminé en 108.0 s
+Seuil choisi sur la validation : 0.4746
+
+----- Modèle final - test (seuil 0.475) -----
+                  prédit 0   prédit 1
+  réel 0 (non)      11895       5398
+  réel 1 (<30 j)     1011       1237
+  precision=0.1864  rappel=0.5503  f1=0.2785  exactitude=0.672  seuil=0.475  auc_roc=0.6655  auc_pr=0.2149
+
+Colonne 'prediction' identique au seuil sur p1 : OUI
+Modèle sauvegardé : hdfs://namenode:8020/models/readmission/v1
+LATEST -> v1
+```
+
+**L3 · Test d'inférence** (modèle rechargé, 5 événements bruts) :
+
+```text
+|encounter_id|p1    |prediction|attendu|
+|72851046    |0.4092|0.0       |0      |
+|72851616    |0.1972|0.0       |0      |
+|72853020    |0.2374|0.0       |0      |
+|72859506    |0.4924|1.0       |1      |
+|72865320    |0.5184|1.0       |1      |
+
+Prédictions incohérentes avec le seuil : 0 sur 5
+```
+
+| | |
+|---|---|
+| ![](docs/captures/31_ml_modele_final.png) | ![](docs/captures/32_ml_versionnage_hdfs.png) |
+| **L3 · Modèle final** : matrice de confusion, `prediction` identique au seuil, test d'inférence. | **L3 · Versionnage HDFS** : `/models/readmission/v1`, `LATEST` et `metadata.json`. |
 
 ## 8. Livrable 4 — à venir
 
