@@ -267,9 +267,13 @@ services:
     environment:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: admin
+      POSTGRES_DB: ${POSTGRES_DB:-readmission}
+      POSTGRES_USER: ${POSTGRES_USER:-readmission}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me}
     volumes:
       - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infra/grafana/dashboard_pipeline.json:/etc/grafana/dashboards/pipeline.json:ro
+      - ./infra/grafana/dashboard_indicators.json:/etc/grafana/dashboards/indicators.json:ro
       - grafana-data:/var/lib/grafana
     depends_on:
       - prometheus

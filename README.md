@@ -291,6 +291,25 @@ Get-Content infra/postgres/queries.sql | docker exec -i postgres psql -U readmis
 
 ---
 
+
+### Dashboard Grafana — indicateurs PostgreSQL
+
+Un dashboard Grafana lit directement la table PostgreSQL `indicateurs` et affiche le taux global de réadmission ainsi que des graphiques en barres par indicateur : âge, insuline, diagnostic, nombre d’hospitalisations antérieures, durée de séjour, etc.
+
+Démarrage :
+
+```powershell
+docker compose --profile monitoring --profile restitution up -d grafana postgres
+```
+
+Le dashboard est disponible sur [http://localhost:3000](http://localhost:3000) avec les identifiants `admin` / `admin`.
+
+| | |
+|---|---|
+| ![](docs/captures/23_l2_grafana_indicators_overview.png) | ![](docs/captures/24_l2_grafana_indicators_details.png) |
+| **L2 · Dashboard PostgreSQL** : taux global et indicateurs principaux. | **L2 · Dashboard PostgreSQL** : indicateurs cliniques et hospitalisations antérieures. |
+
+
 ## 7. Livrable 3 — Pipeline ML
 
 **Attendu :** modèle **évalué, versionné et prêt pour l'inférence**. 🔄 en cours
