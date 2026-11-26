@@ -23,6 +23,7 @@ from confluent_kafka import Producer
 
 from schema import to_event
 
+# Réglages lus dans les variables d'environnement (valeur par défaut sinon)
 BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "kafka:9092")
 TOPIC = os.getenv("KAFKA_TOPIC", "hospital-discharges")
 DLQ_TOPIC = os.getenv("DLQ_TOPIC", "hospital-discharges-dlq")
@@ -32,6 +33,7 @@ MAX_EVENTS = int(os.getenv("MAX_EVENTS", "0"))
 START_ROW = int(os.getenv("START_ROW", "0"))
 LOOP = os.getenv("LOOP", "false").lower() in ("1", "true", "yes")
 
+# Compteurs affichés pendant l'envoi et dans le bilan final
 stats = {"sent": 0, "rejected": 0, "acked": 0, "failed": 0}
 running = True
 
@@ -41,6 +43,7 @@ def stop(*_):
     running = False
 
 
+# Ctrl+C ou arrêt du conteneur : on sort de la boucle proprement (flush à la fin)
 signal.signal(signal.SIGINT, stop)
 signal.signal(signal.SIGTERM, stop)
 
@@ -61,6 +64,8 @@ def main():
             "(lancez scripts/download_dataset)"
         )
 
+    # acks=all + idempotence : chaque message est confirmé par Kafka, sans doublon en cas de renvoi
+    # linger.ms + lz4 : les messages sont regroupés par petits lots et compressés
     producer = Producer({
         "bootstrap.servers": BOOTSTRAP,
         "client.id": "readmission-producer",
@@ -76,15 +81,19 @@ def main():
     )
 
     source = f"replay:{os.path.basename(DATA_FILE)}"
+    # 20 événements/s par défaut : simule l'arrivée des sorties en temps réel
     pause = 1.0 / RATE if RATE > 0 else 0
     seq, t0 = 0, time.time()
 
+    # LOOP=true : on recommence le fichier à la fin (flux continu)
     while running:
         with open(DATA_FILE, newline="", encoding="utf-8-sig") as f:
+            # DictReader : chaque ligne du CSV devient un dictionnaire {colonne: valeur}
             for i, row in enumerate(csv.DictReader(f)):
                 if not running or (MAX_EVENTS and stats["sent"] >= MAX_EVENTS):
                     break
 
+                # START_ROW : reprendre l'envoi à partir d'une ligne donnée
                 if i < START_ROW:
                     continue
 
@@ -93,9 +102,11 @@ def main():
                 )
 
                 try:
+                    # Ligne CSV -> événement JSON typé (voir schema.py)
                     event = to_event(row, seq, now, source)
 
                 except Exception as error:
+                    # Ligne invalide : envoyée dans la DLQ au lieu d'arrêter le producteur
                     rejected_event = {
                         "row_number": i + 2,
                         "error": str(error),
@@ -115,6 +126,7 @@ def main():
                     producer.poll(0)
                     continue
 
+                # Clé = patient_nbr : tous les séjours d'un patient vont dans la même partition (ordre conservé)
                 producer.produce(
                     TOPIC,
                     key=str(event["patient_nbr"]),
@@ -125,6 +137,7 @@ def main():
                 # Le numéro de séquence augmente uniquement pour un événement valide.
                 seq += 1
                 stats["sent"] += 1
+                # poll : traite les accusés de réception reçus (appelle on_delivery)
                 producer.poll(0)
 
                 if stats["sent"] % 500 == 0:
@@ -141,6 +154,7 @@ def main():
         if not LOOP or (MAX_EVENTS and stats["sent"] >= MAX_EVENTS):
             break
 
+    # Attend que les messages encore en mémoire soient envoyés (30 s max)
     producer.flush(30)
 
     print(
