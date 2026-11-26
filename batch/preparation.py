@@ -33,6 +33,7 @@ def main():
     spark = SparkSession.builder.appName("preparation-donnees").getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
 
+    # Lecture de toute l'archive brute d'un coup (mode batch)
     raw = spark.read.parquet(RAW_PATH)
     nb_brut = raw.count()
 
@@ -40,6 +41,7 @@ def main():
     #    par le producteur. On garde la première réception (kafka_timestamp le plus ancien).
     premier = F.row_number().over(
         Window.partitionBy("encounter_id").orderBy(F.col("kafka_timestamp").asc()))
+    # row_number numérote les réceptions d'un même séjour : on garde la n° 1
     dedup = raw.withColumn("_rang", premier).filter(F.col("_rang") == 1).drop("_rang")
     nb_dedup = dedup.count()
 
@@ -63,6 +65,7 @@ def main():
     #    readmitted est conservée pour l'analyse, mais ne sera jamais une variable explicative.
     propre = propre.withColumn("label", (F.col("readmitted") == "<30").cast("int"))
 
+    # coalesce(4) : 4 fichiers Parquet au lieu de nombreux petits ; overwrite : remplace la version précédente
     propre.coalesce(4).write.mode("overwrite").parquet(CLEAN_PATH)
 
     # Résumé
