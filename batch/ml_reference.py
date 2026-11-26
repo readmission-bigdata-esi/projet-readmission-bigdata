@@ -24,24 +24,30 @@ def main():
     spark = SparkSession.builder.appName("ml-reference").getOrCreate()
     spark.sparkContext.setLogLevel("WARN")
     train, validation, test = mc.charger_jeux(spark)
+    # train est réutilisé plusieurs fois : on le garde en mémoire
     train.cache()
 
     print("\n===== RÉFÉRENCES SIMPLES (sur le test) =====")
+    # pred = 0 pour tous les séjours
     majoritaire = mc.metriques(test.withColumn("pred", F.lit(0)), col_prediction="pred")
     mc.afficher("Référence 1 : classe majoritaire (toujours 0)", majoritaire)
     mc.enregistrer_resultats(spark, "reference_majoritaire", {"modele": "Classe majoritaire", "test": majoritaire})
 
+    # pred = 1 si au moins 2 hospitalisations l'année précédente
     regle = mc.metriques(test.withColumn("pred", (F.col("number_inpatient") >= 2).cast("int")), col_prediction="pred")
     mc.afficher("Référence 2 : règle métier number_inpatient >= 2", regle)
     mc.enregistrer_resultats(spark, "reference_regle", {"modele": "Règle number_inpatient >= 2", "test": regle})
 
     print("\n===== RÉGRESSION LOGISTIQUE =====")
+    # regParam : légère régularisation (limite les coefficients extrêmes) ; elasticNetParam = 0 -> pénalité L2
     params = {"maxIter": 100, "regParam": 0.01, "elasticNetParam": 0.0}
+    # weightCol : les séjours réadmis (classe 1) comptent davantage à l'entraînement
     lr = LogisticRegression(featuresCol="features", labelCol=mc.LABEL, weightCol=mc.POIDS, **params)
     debut = time.time()
     modele = mc.pipeline(lr).fit(train)            # préparation + modèle appris sur l'entraînement seul
     duree = round(time.time() - debut, 1)
 
+    # Seuil choisi sur la validation, puis métriques calculées sur le test (jamais utilisé avant)
     seuil = mc.choisir_seuil(mc.avec_proba(modele.transform(validation)))
     pred_test = mc.avec_proba(modele.transform(test))
     m = mc.metriques(pred_test, seuil=seuil)
@@ -51,10 +57,12 @@ def main():
     # Lecture des coefficients : on ne garde que les variables présentes dans au moins 1 % des séjours
     # (une modalité très rare peut avoir un gros coefficient sans être fiable)
     transforme = modele.transform(train)
+    # moyenne de chaque composante du vecteur = part des séjours concernés par la variable
     frequences = transforme.select(Summarizer.mean(F.col("features")).alias("m")).first()["m"].toArray()
     noms = mc.noms_features(transforme)
     coefs = [(n, c) for n, c, f in zip(noms, modele.stages[-1].coefficients.toArray(), frequences)
              if n.startswith("n_") or f >= 0.01]
+    # coefficient > 0 : augmente le risque ; < 0 : le diminue
     coefs.sort(key=lambda t: -t[1])
     print("\n  Variables (>= 1 % des séjours) qui augmentent le plus le risque :")
     for nom, c in coefs[:10]:
