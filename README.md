@@ -378,7 +378,7 @@ Patients présents dans deux jeux : **0**. Le taux de réadmission est le même 
 | Régression logistique (seuil 0,524) | 0,198 | **0,482** | **0,280** | 0,661 | 0,214 |
 | Random Forest | | | | | |
 | Gradient-Boosted Trees | | | | | |
-| Random Forest réglé (tuning, seuil 0,475) | 0,186 | 0,550 | 0,279 | 0,666 | 0,215 |
+| Random Forest réglé (tuning, seuil 0,468) | 0,185 | 0,580 | 0,280 | 0,668 | 0,217 |
 
 Matrice de confusion de la régression logistique (test) :
 
@@ -449,18 +449,18 @@ Huit configurations Random Forest ont été testées. Le meilleur modèle est ch
 
 | Essai | Arbres | Profondeur | Min. instances | AUC-PR validation | F1 validation |
 |---:|---:|---:|---:|---:|---:|
-| 1 | 50 | 6 | 1 | 0.1923 | 0.2791 |
-| 2 | 50 | 10 | 1 | 0.2005 | 0.2839 |
-| 3 | 100 | 6 | 1 | 0.1964 | 0.2785 |
-| 4 | 100 | 10 | 1 | 0.2047 | 0.2857 |
-| 5 | 100 | 10 | 5 | 0.2056 | 0.2873 |
-| 6 | 150 | 10 | 1 | 0.2075 | 0.2871 |
-| 7 | 150 | 14 | 1 | 0.2103 | 0.2852 |
-| 8 | 150 | 14 | 5 | 0.2126 | 0.2867 |
+| 1 | 50 | 6 | 1 | 0.1915 | 0.2827 |
+| 2 | 50 | 10 | 1 | 0.2029 | 0.2828 |
+| 3 | 100 | 6 | 1 | 0.1939 | 0.2794 |
+| 4 | 100 | 10 | 1 | 0.2062 | 0.2843 |
+| 5 | 100 | 10 | 5 | 0.2050 | 0.2817 |
+| 6 | 150 | 10 | 1 | 0.2047 | 0.2881 |
+| 7 | 150 | 14 | 1 | 0.2064 | 0.2867 |
+| 8 | 150 | 14 | 5 | 0.2084 | 0.2881 |
 
-Le meilleur réglage est : `numTrees=150`, `maxDepth=14`, `minInstancesPerNode=5`, `featureSubsetStrategy=sqrt`. Le seuil choisi sur la validation est `0.4746`.
+Le meilleur réglage est : `numTrees=150`, `maxDepth=14`, `minInstancesPerNode=5`, `featureSubsetStrategy=sqrt`. Le seuil choisi sur la validation est `0.4683`.
 
-Sur le jeu de test, le modèle réglé obtient : précision `0.1864`, rappel `0.5503`, F1-score `0.2785`, AUC-ROC `0.6655` et AUC-PR `0.2149`.
+Sur le jeu de test, le modèle réglé obtient : précision `0.1847`, rappel `0.5801`, F1-score `0.2801`, AUC-ROC `0.6676` et AUC-PR `0.2168`.
 
 ### Vérification des résultats
 
@@ -468,6 +468,10 @@ Les résultats détaillés sont stockés dans HDFS, dans
 `/data/ml/resultats/random_forest_tuning`. La grille ci-dessus, les meilleurs
 paramètres et les métriques de test proviennent de l’exécution complète sur le
 cluster Spark.
+
+![Grille de réglage Random Forest](docs/captures/28_ml_grille_tuning.png)
+
+![Meilleur Random Forest sur le test](docs/captures/29_ml_meilleur_random_forest.png)
 
 ## 8. Livrable 4 — à venir
 
