@@ -34,6 +34,7 @@ def to_event(row: dict, seq: int, event_time: str, source: str) -> dict:
         "seq": seq,                        # numéro d'ordre dans le rejeu
         "source": source,
     }
+    # '?', '' ou 'NA' -> None (null en JSON) ; colonnes entières converties en int
     for col, raw in row.items():
         value = None if raw is None or raw.strip() in MISSING_MARKERS else raw.strip()
         if value is not None and col in INT_COLUMNS:

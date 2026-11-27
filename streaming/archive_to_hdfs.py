@@ -53,6 +53,8 @@ EVENT_SCHEMA = StructType(
 spark = SparkSession.builder.appName("archive-kafka-to-hdfs").getOrCreate()
 spark.sparkContext.setLogLevel("WARN")
 
+# Lecture en continu du topic. earliest ne sert qu'au premier lancement :
+# ensuite Spark reprend à l'offset enregistré dans le checkpoint
 raw = (spark.readStream.format("kafka")
        .option("kafka.bootstrap.servers", BOOTSTRAP)
        .option("subscribe", TOPIC)
@@ -60,6 +62,8 @@ raw = (spark.readStream.format("kafka")
        .option("failOnDataLoss", "false")
        .load())
 
+# value (octets) -> texte -> colonnes selon EVENT_SCHEMA ;
+# partition / offset Kafka gardés pour la traçabilité
 events = (raw
     .select(
         F.from_json(F.col("value").cast("string"), EVENT_SCHEMA).alias("e"),
@@ -68,8 +72,11 @@ events = (raw
         F.col("timestamp").alias("kafka_timestamp"))
     .select("e.*", "kafka_partition", "kafka_offset", "kafka_timestamp")
     .withColumn("event_time", F.to_timestamp("event_time"))
+    # date d'arrivée dans Kafka : sert au découpage en dossiers dans HDFS
     .withColumn("ingest_date", F.to_date("kafka_timestamp")))
 
+# Écriture Parquet par micro-lots de 20 s, un dossier par jour (ingest_date=...).
+# Le checkpoint mémorise les offsets déjà écrits : reprise sans perte ni doublon
 query = (events.writeStream
          .format("parquet")
          .option("path", OUTPUT)
@@ -81,6 +88,7 @@ query = (events.writeStream
          .start())
 
 print(f"Archivage démarré : {TOPIC} -> {OUTPUT}")
+# Suivi dans la console : nombre d'événements de chaque nouveau lot
 last_batch = None
 while query.isActive:
     p = query.lastProgress
