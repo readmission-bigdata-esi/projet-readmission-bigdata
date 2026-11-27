@@ -130,8 +130,8 @@ def main():
         seuil = None
         pred_test = pred_test.withColumn("pred_finale", F.col("prediction").cast("int"))
 
-    # Métriques sur le test
-    m = mc.metriques(pred_test, seuil=seuil, col_prediction=("pred_finale" if est_secours else None))
+    # Métriques sur le test — toujours via pred_finale (p1 reste disponible pour l'AUC)
+    m = mc.metriques(pred_test, col_prediction="pred_finale")
     mc.afficher("Modèle sur le test (analyse des erreurs)", m)
 
     # Classement de chaque séjour en VP / FP / FN / VN
