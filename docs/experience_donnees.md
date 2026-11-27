@@ -34,4 +34,22 @@ powershell -ExecutionPolicy Bypass -File scripts\experience_donnees.ps1
 
 ## Résultats
 
-À compléter après exécution (comparaison avec `main`, même découpage par patient).
+Exécution du 27/11/2026 sur le même cluster, le même jour que la référence `main`, avec le même découpage par patient (test : 19 541 séjours).
+
+**Signal brut de l'historique** : quand le séjour précédent a été suivi d'une réadmission, le taux de réadmission est de **21,63 %** (7 845 séjours), contre **10,51 %** sinon (91 495 séjours) : deux fois plus.
+
+| Modèle (test) | AUC ROC `main` | AUC ROC enrichi | AUC PR `main` | AUC PR enrichi | F1 `main` | F1 enrichi |
+|---|---|---|---|---|---|---|
+| Régression logistique | 0,661 | 0,666 | 0,214 | 0,213 | 0,280 | 0,278 |
+| Random Forest | 0,660 | 0,663 | 0,207 | 0,208 | 0,278 | 0,280 |
+| Gradient-Boosted Trees | 0,656 | **0,667** | 0,212 | **0,224** | 0,274 | **0,288** |
+| Random Forest réglé (modèle final) | 0,668 | 0,671 | 0,217 | 0,219 | 0,280 | 0,285 |
+
+Modèle final enrichi (seuil 0,480 choisi sur la validation) : précision 0,198 (contre 0,185), rappel 0,512 (contre 0,580). Le réglage retenu reste 150 arbres, profondeur 14, `minInstancesPerNode` 5.
+
+**Lecture :**
+- Le gain est **modeste**, conforme à l'attendu (+0,01 environ). Il est le plus net pour le **GBT** (+0,012 d'AUC PR, +0,014 de F1), qui exploite mieux les interactions entre l'historique et le mode de sortie.
+- `readmis_sejour_precedent` devient la **3ᵉ variable** qui augmente le plus le risque dans la régression logistique (coefficient +0,328).
+- Le gain reste limité car `number_inpatient` décrit déjà les hospitalisations de l'année précédente : l'information est en partie redondante.
+- Une seule exécution : les écarts inférieurs à 0,005 sont du même ordre que la variation observée d'une machine à l'autre ; seul le gain du GBT dépasse nettement cet ordre.
+- Pour le streaming (livrable 4), l'historique demanderait un état conservé par patient (clé Kafka `patient_nbr`).
