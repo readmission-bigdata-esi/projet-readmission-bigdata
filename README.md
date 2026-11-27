@@ -291,6 +291,25 @@ Get-Content infra/postgres/queries.sql | docker exec -i postgres psql -U readmis
 
 ---
 
+
+### Dashboard Grafana — indicateurs PostgreSQL
+
+Un dashboard Grafana lit directement la table PostgreSQL `indicateurs` et affiche le taux global de réadmission ainsi que des graphiques en barres par indicateur : âge, insuline, diagnostic, nombre d’hospitalisations antérieures, durée de séjour, etc.
+
+Démarrage :
+
+```powershell
+docker compose --profile monitoring --profile restitution up -d grafana postgres
+```
+
+Le dashboard est disponible sur [http://localhost:3000](http://localhost:3000) avec les identifiants `admin` / `admin`.
+
+| | |
+|---|---|
+| ![](docs/captures/23_l2_grafana_indicators_overview.png) | ![](docs/captures/24_l2_grafana_indicators_details.png) |
+| **L2 · Dashboard PostgreSQL** : taux global et indicateurs principaux. | **L2 · Dashboard PostgreSQL** : indicateurs cliniques et hospitalisations antérieures. |
+
+
 ## 7. Livrable 3 — Pipeline ML
 
 **Attendu :** modèle **évalué, versionné et prêt pour l'inférence**. 🔄 en cours
@@ -359,7 +378,7 @@ Patients présents dans deux jeux : **0**. Le taux de réadmission est le même 
 | Régression logistique (seuil 0,524) | 0,198 | **0,482** | **0,280** | 0,661 | 0,214 |
 | Random Forest | | | | | |
 | Gradient-Boosted Trees | | | | | |
-| Random Forest réglé (tuning) | | | | | |
+| Random Forest réglé (tuning, seuil 0,475) | 0,186 | 0,550 | 0,279 | 0,666 | 0,215 |
 
 Matrice de confusion de la régression logistique (test) :
 
@@ -414,6 +433,48 @@ Patients présents dans deux jeux : 0 (attendu : 0)
 *Captures des étapes suivantes (comparaison, tuning, modèle final, analyse des erreurs) : à ajouter par chaque responsable.*
 
 ---
+### Démonstration automatique
+
+Pour lancer les jobs disponibles du livrable 3 :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/demo_livrable3.ps1
+```
+
+Le script démarre les services, lance les jobs ML disponibles et affiche les résultats stockés dans HDFS.
+
+### Réglage Random Forest
+
+Huit configurations Random Forest ont été testées. Le meilleur modèle est choisi selon l’AUC-PR sur le jeu de validation.
+
+| Essai | Arbres | Profondeur | Min. instances | AUC-PR validation | F1 validation |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 50 | 6 | 1 | 0.1923 | 0.2791 |
+| 2 | 50 | 10 | 1 | 0.2005 | 0.2839 |
+| 3 | 100 | 6 | 1 | 0.1964 | 0.2785 |
+| 4 | 100 | 10 | 1 | 0.2047 | 0.2857 |
+| 5 | 100 | 10 | 5 | 0.2056 | 0.2873 |
+| 6 | 150 | 10 | 1 | 0.2075 | 0.2871 |
+| 7 | 150 | 14 | 1 | 0.2103 | 0.2852 |
+| 8 | 150 | 14 | 5 | 0.2126 | 0.2867 |
+
+Le meilleur réglage est : `numTrees=150`, `maxDepth=14`, `minInstancesPerNode=5`, `featureSubsetStrategy=sqrt`. Le seuil choisi sur la validation est `0.4746`.
+
+Sur le jeu de test, le modèle réglé obtient : précision `0.1864`, rappel `0.5503`, F1-score `0.2785`, AUC-ROC `0.6655` et AUC-PR `0.2149`.
+
+### Captures d’exécution
+
+**Grille des 8 essais Random Forest**
+
+![Grille de tuning Random Forest](docs/captures/28_ml_grille_tuning.png)
+
+**Meilleur modèle et métriques sur le jeu de test**
+
+![Résultats du meilleur Random Forest](docs/captures/29_ml_meilleur_random_forest.png)
+
+**Résultats enregistrés dans HDFS**
+
+![Résultats HDFS du tuning](docs/captures/30_ml_resultats_hdfs.png)
 
 ## 8. Livrable 4 — à venir
 
