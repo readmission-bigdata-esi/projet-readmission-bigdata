@@ -331,7 +331,7 @@ Tâche : **classification binaire** — `label = 1` si le patient est réhospita
 | 1 | Découpage par patient : 70 % entraînement, 10 % validation, 20 % test | `batch/ml_decoupage.py` | `/data/ml/{train,validation,test}` | ✅ |
 | 2 | Références simples + régression logistique (technique 1) | `batch/ml_reference.py` | `/data/ml/resultats/` | ✅ |
 | 3 | Random Forest et Gradient-Boosted Trees (techniques 2 et 3), comparaison, compromis selon le seuil | `batch/ml_comparaison.py` | `/data/ml/resultats/` | à venir |
-| 4 | Tuning du Random Forest (grille évaluée sur la validation) | `batch/ml_tuning_rf.py` | `/data/ml/resultats/random_forest_tuning` | à venir |
+| 4 | Tuning du Random Forest (grille évaluée sur la validation) | `batch/ml_tuning_rf.py` | `/data/ml/resultats/random_forest_tuning` | ✅ |
 | 5 | Modèle final versionné, test de rechargement et d'inférence | `batch/ml_modele_final.py` | `/models/readmission/v1` | à venir |
 | 6 | Analyse des faux positifs et faux négatifs du modèle final | `batch/ml_erreurs.py` | `/data/ml/resultats/analyse_erreurs` | à venir |
 
@@ -430,7 +430,7 @@ Patients présents dans deux jeux : 0 (attendu : 0)
   entraînement : 27.4 s, 250 variables après encodage
 ```
 
-*Captures des étapes suivantes (comparaison, tuning, modèle final, analyse des erreurs) : à ajouter par chaque responsable.*
+*Les sorties du tuning sont détaillées dans la section suivante et stockées dans HDFS.*
 
 ---
 ### Démonstration automatique
@@ -462,19 +462,12 @@ Le meilleur réglage est : `numTrees=150`, `maxDepth=14`, `minInstancesPerNode=5
 
 Sur le jeu de test, le modèle réglé obtient : précision `0.1864`, rappel `0.5503`, F1-score `0.2785`, AUC-ROC `0.6655` et AUC-PR `0.2149`.
 
-### Captures d’exécution
+### Vérification des résultats
 
-**Grille des 8 essais Random Forest**
-
-![Grille de tuning Random Forest](docs/captures/28_ml_grille_tuning.png)
-
-**Meilleur modèle et métriques sur le jeu de test**
-
-![Résultats du meilleur Random Forest](docs/captures/29_ml_meilleur_random_forest.png)
-
-**Résultats enregistrés dans HDFS**
-
-![Résultats HDFS du tuning](docs/captures/30_ml_resultats_hdfs.png)
+Les résultats détaillés sont stockés dans HDFS, dans
+`/data/ml/resultats/random_forest_tuning`. La grille ci-dessus, les meilleurs
+paramètres et les métriques de test proviennent de l’exécution complète sur le
+cluster Spark.
 
 ## 8. Livrable 4 — à venir
 
