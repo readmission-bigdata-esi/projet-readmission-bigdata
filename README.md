@@ -382,7 +382,7 @@ Patients présents dans deux jeux : **0**. Le taux de réadmission est le même 
 | Régression logistique (seuil 0,524) | 0,198 | 0,482 | **0,280** | 0,661 | 0,214 |
 | Random Forest (seuil 0,502) | 0,188 | 0,509 | 0,274 | 0,660 | 0,210 |
 | Gradient-Boosted Trees (seuil 0,518) | 0,193 | 0,507 | **0,279** | 0,659 | 0,210 |
-| Random Forest réglé (tuning, seuil 0,475) | 0,186 | **0,550** | 0,279 | 0,666 | 0,215 |
+| Random Forest réglé (tuning, seuil 0,468) | 0,185 | **0,580** | 0,280 | 0,668 | 0,217 |
 | **Modèle final : Random Forest réglé, versionné `v1`** | 0,186 | **0,550** | 0,279 | 0,666 | 0,215 |
 
 Matrice de confusion de la régression logistique (test) :
@@ -620,18 +620,18 @@ Huit configurations Random Forest ont été testées. Le meilleur modèle est ch
 
 | Essai | Arbres | Profondeur | Min. instances | AUC-PR validation | F1 validation |
 |---:|---:|---:|---:|---:|---:|
-| 1 | 50 | 6 | 1 | 0.1311 | 0.2426 |
-| 2 | 50 | 10 | 1 | 0.1337 | 0.2524 |
-| 3 | 100 | 6 | 1 | 0.1536 | 0.2353 |
-| 4 | 100 | 10 | 1 | 0.1326 | 0.2353 |
-| 5 | 100 | 10 | 5 | 0.1449 | 0.2443 |
-| 6 | 150 | 10 | 1 | 0.1530 | 0.2571 |
-| 7 | 150 | 14 | 1 | 0.1389 | 0.2366 |
-| 8 | 150 | 14 | 5 | 0.1458 | 0.2446 |
+| 1 | 50 | 6 | 1 | 0.1915 | 0.2827 |
+| 2 | 50 | 10 | 1 | 0.2029 | 0.2828 |
+| 3 | 100 | 6 | 1 | 0.1939 | 0.2794 |
+| 4 | 100 | 10 | 1 | 0.2062 | 0.2843 |
+| 5 | 100 | 10 | 5 | 0.2050 | 0.2817 |
+| 6 | 150 | 10 | 1 | 0.2047 | 0.2881 |
+| 7 | 150 | 14 | 1 | 0.2064 | 0.2867 |
+| 8 | 150 | 14 | 5 | 0.2084 | 0.2881 |
 
-Le meilleur réglage est : `numTrees=100`, `maxDepth=6`, `minInstancesPerNode=1`, `featureSubsetStrategy=sqrt`.
+Le meilleur réglage est : `numTrees=150`, `maxDepth=14`, `minInstancesPerNode=5`, `featureSubsetStrategy=sqrt`. Le seuil choisi sur la validation est `0.4683`.
 
-Sur le jeu de test, le modèle réglé obtient : précision `0.1563`, rappel `0.7217`, F1-score `0.2570`, AUC-ROC `0.6604` et AUC-PR `0.1925`.
+Sur le jeu de test, le modèle réglé obtient : précision `0.1847`, rappel `0.5801`, F1-score `0.2801`, AUC-ROC `0.6676` et AUC-PR `0.2168`.
 
 ### Captures d’exécution
 
