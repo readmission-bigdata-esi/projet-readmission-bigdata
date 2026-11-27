@@ -28,6 +28,15 @@ DROPPED_COLUMNS = ["weight"]
 TECHNICAL_COLUMNS = ["kafka_partition", "kafka_offset", "kafka_timestamp",
                      "seq", "source", "event_type"]
 
+# Comorbidités chroniques repérées dans diag_1 à diag_3 (codes ICD-9, esprit de l'indice de Charlson)
+COMORBIDITES = {
+    "insuffisance_cardiaque": r"^428",
+    "insuffisance_renale": r"^(585|403|404)",
+    "bpco": r"^(491|492|496)",
+    "cancer": r"^(1[4-9][0-9]|2[0-3][0-9])(\.|$)",
+}
+HISTORIQUE = ["nb_sejours_precedents", "nb_readmis_precedents", "readmis_sejour_precedent"]
+
 
 def main():
     spark = SparkSession.builder.appName("preparation-donnees").getOrCreate()
@@ -49,6 +58,8 @@ def main():
     vivants = dedup.filter(
         F.col("discharge_disposition_id").isNull()
         | ~F.col("discharge_disposition_id").isin(DISCHARGE_DEATH_OR_HOSPICE))
+    # sexe non renseigné ("Unknown/Invalid") : 3 séjours inexploitables
+    vivants = vivants.filter(F.col("gender").isNull() | (F.col("gender") != "Unknown/Invalid"))
     nb_vivants = vivants.count()
 
     # 3. Colonnes inutiles : trop vides ou purement techniques
@@ -65,6 +76,23 @@ def main():
     #    readmitted est conservée pour l'analyse, mais ne sera jamais une variable explicative.
     propre = propre.withColumn("label", (F.col("readmitted") == "<30").cast("int"))
 
+    # 6. Historique du patient : calculé uniquement à partir de ses séjours PRÉCÉDENTS
+    #    (hypothèse : encounter_id croît avec le temps ; aucune information future n'est utilisée).
+    #    Si le séjour précédent a été suivi d'une réadmission, elle a eu lieu avant le séjour actuel.
+    w = Window.partitionBy("patient_nbr").orderBy("encounter_id")
+    passe = w.rowsBetween(Window.unboundedPreceding, -1)
+    propre = (propre
+              .withColumn("nb_sejours_precedents", F.count(F.lit(1)).over(passe))
+              .withColumn("nb_readmis_precedents", F.coalesce(F.sum("label").over(passe), F.lit(0)))
+              .withColumn("readmis_sejour_precedent", F.coalesce(F.lag("label").over(w), F.lit(0))))
+
+    # 7. Comorbidités : 1 si l'un des trois diagnostics correspond, puis leur nombre
+    diags = ["diag_1", "diag_2", "diag_3"]
+    for nom, motif in COMORBIDITES.items():
+        presence = [F.coalesce(F.col(d).rlike(motif), F.lit(False)).cast("int") for d in diags]
+        propre = propre.withColumn(nom, F.greatest(*presence))
+    propre = propre.withColumn("nb_comorbidites", sum(F.col(n) for n in COMORBIDITES))
+
     # coalesce(4) : 4 fichiers Parquet au lieu de nombreux petits ; overwrite : remplace la version précédente
     propre.coalesce(4).write.mode("overwrite").parquet(CLEAN_PATH)
 
@@ -77,6 +105,13 @@ def main():
     print(f"Après exclusion décès/hospice: {nb_vivants}  (-{nb_dedup - nb_vivants})")
     print(f"Lignes écrites               : {nb_final}  -> {CLEAN_PATH}")
     print(f"Colonnes retirées            : {', '.join(a_retirer)}")
+    print("\nVariables ajoutées (moyennes sur les données propres) :")
+    nouvelles = HISTORIQUE + list(COMORBIDITES) + ["nb_comorbidites"]
+    final.select([F.round(F.avg(c), 3).alias(c) for c in nouvelles]).show(truncate=False)
+    print("Taux de réadmission selon le séjour précédent :")
+    (final.groupBy("readmis_sejour_precedent").agg(F.count("*").alias("sejours"),
+                                                  F.round(F.avg("label") * 100, 2).alias("taux_readmission"))
+     .orderBy("readmis_sejour_precedent").show())
     print("\nRépartition de la cible (label = 1 : réadmis < 30 jours) :")
     (final.groupBy("label").count()
      .withColumn("pourcentage", F.round(F.col("count") * 100 / nb_final, 2))

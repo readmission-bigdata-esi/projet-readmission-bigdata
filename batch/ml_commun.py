@@ -55,6 +55,10 @@ MEDICAMENTS_RARES = [
     "glimepiride-pioglitazone", "metformin-pioglitazone", "examide", "citoglipton",
 ]
 DIAGNOSTICS = ["diag_1", "diag_2", "diag_3"]
+# Variables ajoutées par preparation.py : historique du patient et comorbidités chroniques
+ENRICHIES = ["nb_sejours_precedents", "nb_readmis_precedents", "readmis_sejour_precedent",
+             "insuffisance_cardiaque", "insuffisance_renale", "bpco", "cancer", "nb_comorbidites"]
+NUMERIQUES = NUMERIQUES + ENRICHIES
 
 # Colonnes calculées par l'étape SQL (préfixes : n_ numérique, c_ catégorie)
 DERIVEES_NUM = ["n_age", "n_visites_annee", "n_autres_medicaments", "n_doses_modifiees"]

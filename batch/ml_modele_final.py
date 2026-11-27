@@ -160,6 +160,11 @@ def main():
     print("\n===== TEST D'INFÉRENCE (modèle rechargé, événements bruts) =====")
     recharge = PipelineModel.load(chemin_modele)
     evenements = spark.read.parquet(RAW_PATH).limit(5)
+    # Les variables enrichies sont calculées par preparation.py : absentes des événements bruts,
+    # elles valent 0 ici (en streaming, elles viendraient d'un état conservé par patient).
+    for c in mc.ENRICHIES:
+        if c not in evenements.columns:
+            evenements = evenements.withColumn(c, F.lit(0))
     resultat = mc.avec_proba(recharge.transform(evenements))
     resultat = resultat.withColumn("attendu", (F.col("p1") >= F.lit(seuil)).cast("int"))
     resultat.select("encounter_id", F.round("p1", 4).alias("p1"), "prediction", "attendu").show(truncate=False)
