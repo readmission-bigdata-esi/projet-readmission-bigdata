@@ -487,7 +487,7 @@ Les FP ont un profil très proche des VP (mêmes antécédents d'hospitalisation
 **Conclusions :**
 - **Le modèle s'appuie avant tout sur l'historique d'hospitalisation** (`number_inpatient`, `number_emergency`) : un patient sans antécédent, même réadmis, a peu de chances d'être signalé.
 - **Les sorties vers un autre établissement** (codes 3, 6, 22) génèrent à la fois de vrais positifs et beaucoup de fausses alarmes ; un affinement sur le type de destination pourrait améliorer la précision.
-- **Les patients diabétiques primaires** sont mieux détectés que les patients circulatoires : les variables de traitement du diabète (insuline, A1C) apportent un signal que les pathologies cardiaques n'ont pas.
+- **Les patients dont le diagnostic principal est le diabète** sont un peu mieux détectés que les patients circulatoires (diagnostic diabétique : 12 % des VP contre 7 % des FN).
 - **Coût métier asymétrique** : un faux négatif (réhospitalisation non anticipée) coûte une réhospitalisation en urgence — coût humain élevé et surcoût hospitalier important. Un faux positif ne coûte qu'un appel de suivi. Dans ce contexte, un seuil plus bas (rappel plus élevé) est préférable malgré l'augmentation des alertes.
 - **Limite des données** : les variables sont administratives (codes de sortie, prescriptions) ; l'absence de données biologiques continues (glycémie, HbA1c récente, comorbidités détaillées) plafonne l'AUC PR à ~0,21.
 
@@ -598,7 +598,10 @@ num_medications            18.09         14.84
 number_diagnoses            8.18          7.02
 ```
 
-*Captures 25–27 : à ajouter après exécution sur le cluster (comparaison, importances, analyse des erreurs).*
+| | | |
+|---|---|---|
+| ![](docs/captures/25_ml_comparaison_spark_ui.png) | ![](docs/captures/26_ml_resultats_hdfs.png) | ![](docs/captures/27_ml_modele_hdfs.png) |
+| **L3 · Spark UI** : jobs de comparaison terminés. | **L3 · Résultats HDFS** : `/data/ml/resultats`. | **L3 · Modèle HDFS** : `LATEST` + `v1`. |
 
 ---
 ### Démonstration automatique
