@@ -18,6 +18,10 @@ Write-Host "`n=== 1. Démarrage des services ===" -ForegroundColor Cyan
 docker compose up -d namenode datanode1 datanode2 kafka spark-master spark-worker-1 spark-worker-2
 docker compose --profile restitution up -d postgres
 
+# Au démarrage, HDFS reste quelques secondes en lecture seule (safe mode) : on attend sa sortie.
+Write-Host "Attente de la sortie du safe mode HDFS..."
+docker exec namenode /opt/hadoop/bin/hdfs dfsadmin -safemode wait
+
 Write-Host "`n=== 2. Vérification des données nettoyées ===" -ForegroundColor Cyan
 docker exec namenode /opt/hadoop/bin/hdfs dfs -test -d /data/clean/readmission
 
