@@ -5,6 +5,7 @@
 #   - Traitement : Spark = 1 master + 2 workers (mode standalone)
 #   - Ingestion  : Kafka (KRaft, sans ZooKeeper) + Kafka UI + producteur
 #   - Restitution: PostgreSQL (profil "restitution", indicateurs du livrable 2)
+#   - Notebooks  : JupyterLab branché sur Spark (profil "notebook")
 #  Toutes les versions d'images sont fixées.
 # =====================================================================
 
@@ -301,6 +302,31 @@ services:
       retries: 20
     networks: [bigdata]
     profiles: ["restitution"]
+    restart: unless-stopped
+
+  # ------------------------------------------------------------------ NOTEBOOKS
+  # JupyterLab branché sur le cluster : le notebook est le driver Spark, les calculs
+  # tournent sur spark-worker-1 et spark-worker-2. Accès : http://localhost:8888
+  jupyter:
+    build:
+      context: ./infra/jupyter
+      args:
+        BASE_IMAGE: readmission/spark:${SPARK_VERSION:-4.1.3}
+    image: readmission/jupyter:${SPARK_VERSION:-4.1.3}
+    container_name: jupyter
+    hostname: jupyter          # les executors rappellent le driver sous ce nom
+    volumes:
+      - ./notebooks:/opt/app/notebooks
+      - ./batch:/opt/app/batch:ro
+      - ./infra/hadoop/core-site.xml:/opt/spark/conf/core-site.xml:ro
+      - ./infra/hadoop/hdfs-site.xml:/opt/spark/conf/hdfs-site.xml:ro
+    ports:
+      - "127.0.0.1:8888:8888"   # JupyterLab, accessible depuis ce PC seulement
+      - "4041:4040"             # Spark UI de l'application lancée par le notebook
+    depends_on:
+      spark-master: { condition: service_healthy }
+    networks: [bigdata]
+    profiles: ["notebook"]
     restart: unless-stopped
 
 networks:
