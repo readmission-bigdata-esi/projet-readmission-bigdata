@@ -4,8 +4,9 @@ ARG BASE_IMAGE=readmission/spark:4.1.3
 FROM ${BASE_IMAGE}
 
 USER root
-RUN (pip3 install --no-cache-dir jupyterlab==4.2.5 matplotlib==3.9.2 \
-     || pip3 install --no-cache-dir --break-system-packages jupyterlab==4.2.5 matplotlib==3.9.2) \
+# Délai et nouvelles tentatives élevés : le téléchargement depuis PyPI peut être lent.
+RUN (pip3 install --no-cache-dir --default-timeout=300 --retries 10 jupyterlab==4.2.5 matplotlib==3.9.2 \
+     || pip3 install --no-cache-dir --default-timeout=300 --retries 10 --break-system-packages jupyterlab==4.2.5 matplotlib==3.9.2) \
  && mkdir -p /opt/app/notebooks /tmp/jupyter-home \
  && chown -R spark:spark /opt/app/notebooks /tmp/jupyter-home
 
