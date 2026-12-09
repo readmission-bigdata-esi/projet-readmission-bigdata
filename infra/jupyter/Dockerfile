@@ -4,10 +4,16 @@ ARG BASE_IMAGE=readmission/spark:4.1.3
 FROM ${BASE_IMAGE}
 
 USER root
-RUN (pip3 install --no-cache-dir jupyterlab==4.2.5 matplotlib==3.9.2 \
-     || pip3 install --no-cache-dir --break-system-packages jupyterlab==4.2.5 matplotlib==3.9.2) \
+# Délai et nouvelles tentatives élevés : le téléchargement depuis PyPI peut être lent.
+RUN (pip3 install --no-cache-dir --default-timeout=300 --retries 10 jupyterlab==4.2.5 matplotlib==3.9.2 \
+     || pip3 install --no-cache-dir --default-timeout=300 --retries 10 --break-system-packages jupyterlab==4.2.5 matplotlib==3.9.2) \
  && mkdir -p /opt/app/notebooks /tmp/jupyter-home \
  && chown -R spark:spark /opt/app/notebooks /tmp/jupyter-home
+
+# PySpark n'est pas installé avec pip dans l'image Spark : spark-submit l'ajoute au chemin.
+# Le noyau Jupyter n'utilise pas spark-submit, on lui indique donc où trouver pyspark et py4j.
+RUN ln -sf "$(ls /opt/spark/python/lib/py4j-*-src.zip | head -n 1)" /opt/spark/python/lib/py4j-src.zip
+ENV PYTHONPATH=/opt/spark/python:/opt/spark/python/lib/py4j-src.zip
 
 # Dossier personnel inscriptible pour Jupyter et matplotlib (l'utilisateur spark n'en a pas)
 ENV HOME=/tmp/jupyter-home \

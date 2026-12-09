@@ -26,10 +26,15 @@ Write-Host "`n=== 3. Démarrage de JupyterLab (image construite au premier lance
 docker compose --profile notebook up -d --build jupyter
 $pret = $false
 for ($i = 0; $i -lt 60 -and -not $pret; $i++) {
-    try { Invoke-WebRequest -UseBasicParsing http://localhost:8888/api -TimeoutSec 2 | Out-Null; $pret = $true }
+    # 127.0.0.1 et non localhost : sous Windows, localhost essaie d'abord IPv6 (::1), non publié par Docker
+    try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8888/api -TimeoutSec 5 | Out-Null; $pret = $true }
     catch { Start-Sleep -Seconds 2 }
 }
-if (-not $pret) { throw "JupyterLab ne répond pas : docker logs jupyter" }
+if (-not $pret) {
+    Write-Host "--- Journal de JupyterLab ---" -ForegroundColor Yellow
+    docker logs jupyter --tail 40
+    throw "JupyterLab ne répond pas (voir le journal ci-dessus)"
+}
 
 Write-Host "Suivi des calculs : http://localhost:4041 (Spark UI) et http://localhost:8080 (master)"
 foreach ($nb in $NOTEBOOKS) {
@@ -41,4 +46,4 @@ foreach ($nb in $NOTEBOOKS) {
 
 Write-Host "`n=== Terminé ===" -ForegroundColor Green
 Write-Host "Résultats enregistrés dans le dossier notebooks\"
-Write-Host "Ouvrir : http://localhost:8888/lab"
+Write-Host "Ouvrir : http://127.0.0.1:8888/lab"
