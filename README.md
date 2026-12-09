@@ -38,7 +38,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 |---|---|---|---|
 | **1** | Cluster Docker, figure d'architecture, couche d'ingestion Kafka → HDFS | ✅ terminé | [§ 5](#5-livrable-1--cluster-et-couche-dingestion) |
 | **2** | Kafka → Spark → HDFS → analyse batch (préparation des données, indicateurs Spark SQL, export PostgreSQL) | ✅ terminé | [§ 6](#6-livrable-2--analyse-batch) |
-| **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés, tuning du Random Forest, modèle versionné | ✅ terminé | [§ 7](#7-livrable-3--pipeline-ml) |
+| **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés (5 dans le notebook de comparaison), tuning du Random Forest, modèle versionné | ✅ terminé | [§ 7](#7-livrable-3--pipeline-ml) |
 | **4** | Inférence en streaming → PostgreSQL → tableau de bord | à venir | [§ 8](#8-livrable-4--à-venir) |
 
 ---
@@ -685,6 +685,17 @@ Prédictions incohérentes avec le seuil : 0 sur 5
 | ![](docs/captures/31_ml_modele_final.png) | ![](docs/captures/32_ml_versionnage_hdfs.png) |
 | **L3 · Modèle final** : matrice de confusion, `prediction` identique au seuil, test d'inférence. | **L3 · Versionnage HDFS** : `/models/readmission/v1`, `LATEST` et `metadata.json`. |
 
+### Notebook — comparaison de 5 algorithmes
+
+[`notebooks/comparaison_5_modeles.ipynb`](notebooks/comparaison_5_modeles.ipynb) compare, dans les mêmes conditions (mêmes jeux par patient, mêmes variables, poids de classe, seuil choisi sur la validation, test utilisé une seule fois) :
+régression logistique, SVM linéaire, arbre de décision, Random Forest et Gradient-Boosted Trees.
+Analyse complémentaire : [`notebooks/analyse_horizon_readmission.ipynb`](notebooks/analyse_horizon_readmission.ipynb) compare, avec le même Random Forest, la cible < 30 jours (tâche principale) et la réadmission à tout horizon.
+Les notebooks tournent sur le cluster (JupyterLab, profil `notebook`) :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\lancer_notebook.ps1   # puis http://localhost:8888
+```
+
 ## 8. Livrable 4 — à venir
 
 Job Structured Streaming qui charge le modèle versionné au démarrage et prédit sur les nouveaux événements Kafka ; écriture des prédictions dans PostgreSQL ; tableau de bord (bonus).
@@ -712,6 +723,7 @@ Job Structured Streaming qui charge le modèle versionné au démarrage et préd
 ├── infra/
 │   ├── hadoop/               # core-site.xml, hdfs-site.xml (réplication 2)
 │   ├── spark/                # Dockerfile Spark + spark-defaults.conf (connecteur Kafka, driver PostgreSQL)
+│   ├── jupyter/              # image JupyterLab basée sur l'image Spark du cluster
 │   ├── postgres/             # init.sql (table indicateurs), queries.sql (requêtes de vérification)
 │   ├── prometheus/           # configuration Prometheus (supervision)
 │   └── grafana/              # tableau de bord Grafana + provisioning
@@ -719,6 +731,7 @@ Job Structured Streaming qui charge le modèle versionné au démarrage et préd
 ├── streaming/                # jobs Structured Streaming (archivage ; inférence au L4)
 ├── batch/                    # analyse batch : préparation, indicateurs, export PostgreSQL (L2) ; ML (L3)
 ├── dashboard/                # tableau de bord (L4, bonus)
+├── notebooks/                # notebooks ML : comparaison des 5 algorithmes, analyse de l'horizon (JupyterLab)
 ├── scripts/                  # téléchargement, démos L1 / L2, vérification, healthcheck
 ├── data/                     # dataset (non versionné)
 └── docs/                     # architecture, données, choix techniques, runbook, captures

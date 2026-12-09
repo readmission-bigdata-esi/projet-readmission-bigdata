@@ -7,7 +7,9 @@ if ($running) { Write-Host "Le job d'archivage tourne deja ($running)." -Foregro
 # un job lance trop tot echoue (SafeModeException). On attend donc sa sortie.
 Write-Host "Attente de la sortie du safe mode HDFS..."
 docker exec namenode hdfs dfsadmin -safemode wait | Out-Null
-docker exec -d spark-master bash -c "/opt/spark/bin/spark-submit --name archive-kafka-to-hdfs /opt/app/streaming/archive_to_hdfs.py > /tmp/archive_raw.log 2>&1"
+# spark.cores.max=1 : l'archivage ne prend qu'un executor (1 coeur) et laisse l'autre worker
+# libre pour l'inference du livrable 4 et les jobs batch.
+docker exec -d spark-master bash -c "/opt/spark/bin/spark-submit --name archive-kafka-to-hdfs --conf spark.cores.max=1 /opt/app/streaming/archive_to_hdfs.py > /tmp/archive_raw.log 2>&1"
 Write-Host "Job soumis. Attente du demarrage (telechargement du connecteur Kafka au 1er lancement)..."
 for ($i = 0; $i -lt 24; $i++) {
   Start-Sleep 5
