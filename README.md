@@ -38,7 +38,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 |---|---|---|---|
 | **1** | Cluster Docker, figure d'architecture, couche d'ingestion Kafka → HDFS | ✅ terminé | [§ 5](#5-livrable-1--cluster-et-couche-dingestion) |
 | **2** | Kafka → Spark → HDFS → analyse batch (préparation des données, indicateurs Spark SQL, export PostgreSQL) | ✅ terminé | [§ 6](#6-livrable-2--analyse-batch) |
-| **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés, tuning du Random Forest, modèle versionné | ✅ terminé | [§ 7](#7-livrable-3--pipeline-ml) |
+| **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés (5 dans le notebook de comparaison), tuning du Random Forest, modèle versionné | ✅ terminé | [§ 7](#7-livrable-3--pipeline-ml) |
 | **4** | Inférence en streaming → PostgreSQL → tableau de bord | à venir | [§ 8](#8-livrable-4--à-venir) |
 
 ---
