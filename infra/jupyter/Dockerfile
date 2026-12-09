@@ -10,6 +10,11 @@ RUN (pip3 install --no-cache-dir --default-timeout=300 --retries 10 jupyterlab==
  && mkdir -p /opt/app/notebooks /tmp/jupyter-home \
  && chown -R spark:spark /opt/app/notebooks /tmp/jupyter-home
 
+# PySpark n'est pas installé avec pip dans l'image Spark : spark-submit l'ajoute au chemin.
+# Le noyau Jupyter n'utilise pas spark-submit, on lui indique donc où trouver pyspark et py4j.
+RUN ln -sf "$(ls /opt/spark/python/lib/py4j-*-src.zip | head -n 1)" /opt/spark/python/lib/py4j-src.zip
+ENV PYTHONPATH=/opt/spark/python:/opt/spark/python/lib/py4j-src.zip
+
 # Dossier personnel inscriptible pour Jupyter et matplotlib (l'utilisateur spark n'en a pas)
 ENV HOME=/tmp/jupyter-home \
     MPLCONFIGDIR=/tmp/jupyter-home/.matplotlib
