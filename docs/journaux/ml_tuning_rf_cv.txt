@@ -1,0 +1,40 @@
+﻿
+===== PLIS PAR PATIENT =====
++---+-------+--------+--------------+
+|pli|sejours|patients|taux_readmis_%|
++---+-------+--------+--------------+
+|  0|  23463|   16460|         11.54|
+|  1|  23013|   16217|         11.22|
+|  2|  23354|   16431|         11.29|
++---+-------+--------+--------------+
+
+Patients présents dans plusieurs plis : 0
+
+===== VALIDATION CROISÉE : 8 combinaisons x 3 plis =====
+Validation croisée terminée en 1017.4 s
+
+===== GRILLE TRIÉE PAR AUC-PR MOYENNE (3 plis) =====
++---------+-------------+-----+---------------------+--------+-------------------+--------+
+|auc_pr_cv|ecart_type_cv|essai|featureSubsetStrategy|maxDepth|minInstancesPerNode|numTrees|
++---------+-------------+-----+---------------------+--------+-------------------+--------+
+|0.2092   |0.0047       |5    |sqrt                 |10      |1                  |150     |
+|0.2087   |0.0036       |8    |sqrt                 |14      |5                  |150     |
+|0.2081   |0.0045       |6    |sqrt                 |10      |5                  |150     |
+|0.208    |0.0024       |2    |sqrt                 |10      |5                  |100     |
+|0.2075   |0.0026       |4    |sqrt                 |14      |5                  |100     |
+|0.2039   |0.0058       |1    |sqrt                 |10      |1                  |100     |
+|0.2025   |0.0029       |7    |sqrt                 |14      |1                  |150     |
+|0.1983   |0.0042       |3    |sqrt                 |14      |1                  |100     |
++---------+-------------+-----+---------------------+--------+-------------------+--------+
+
+Meilleurs paramètres : {'numTrees': 150, 'maxDepth': 10, 'minInstancesPerNode': 1, 'featureSubsetStrategy': 'sqrt'}
+
+Contrôle sur la validation : AUC-PR=0.2047  F1=0.2881  (seuil 0.501)
+
+----- Random Forest réglé par validation croisée (seuil 0.501) -----
+                  prédit 0   prédit 1
+  réel 0 (non)      12118       5175
+  réel 1 (<30 j)     1036       1212
+  precision=0.1898  rappel=0.5391  f1=0.2807  exactitude=0.6822  seuil=0.501  auc_roc=0.6616  auc_pr=0.2073
+
+Résultats enregistrés dans : hdfs://namenode:8020/data/ml/resultats
