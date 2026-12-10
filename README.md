@@ -331,8 +331,8 @@ Tâche : **classification binaire** — `label = 1` si le patient est réhospita
 | 1 | Découpage par patient : 70 % entraînement, 10 % validation, 20 % test | `batch/ml_decoupage.py` | `/data/ml/{train,validation,test}` | ✅ |
 | 2 | Références simples + régression logistique (technique 1) | `batch/ml_reference.py` | `/data/ml/resultats/` | ✅ |
 | 3 | Random Forest et Gradient-Boosted Trees (techniques 2 et 3), comparaison, compromis selon le seuil | `batch/ml_comparaison.py` | `/data/ml/resultats/` | ✅ |
-| 4 | Tuning du Random Forest (grille évaluée sur la validation) | `batch/ml_tuning_rf.py` | `/data/ml/resultats/random_forest_tuning` | ✅ |
-| 5 | Modèle final versionné, test de rechargement et d'inférence | `batch/ml_modele_final.py` | `/models/readmission/v1` | ✅ |
+| 4 | Tuning du Random Forest (L3 : grille évaluée sur la validation ; L4 : `CrossValidator` 3 plis par patient, voir [modèle v2](docs/livrable4_modele_v2.md)) | `batch/ml_tuning_rf.py` | `/data/ml/resultats/random_forest_tuning` | ✅ |
+| 5 | Modèle final versionné, test de rechargement et d'inférence (L4 : niveaux de risque dans `metadata.json`) | `batch/ml_modele_final.py` | `/models/readmission/v1`, `v2` (`LATEST`) | ✅ |
 | 6 | Analyse des faux positifs et faux négatifs du modèle final | `batch/ml_erreurs.py` | `/data/ml/resultats/analyse_erreurs` | ✅ |
 
 ### 7.2 Lancement
