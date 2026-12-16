@@ -127,7 +127,9 @@ def main():
     modele_rf = mc.pipeline(rf).fit(train)
     duree_rf = round(time.time() - debut_rf, 1)
 
-    seuil_rf = mc.choisir_seuil(mc.avec_proba(modele_rf.transform(validation)))
+    pred_valid_rf = mc.avec_proba(modele_rf.transform(validation))
+    seuil_rf = mc.choisir_seuil(pred_valid_rf)
+    f1_valid_rf = mc.metriques(pred_valid_rf, seuil=seuil_rf)["f1"]   # sert au choix du modèle
     pred_test_rf = mc.avec_proba(modele_rf.transform(test))
     m_rf = mc.metriques(pred_test_rf, seuil=seuil_rf)
     mc.afficher(f"Random Forest (seuil {seuil_rf:.3f} sur la validation)", m_rf)
@@ -164,7 +166,9 @@ def main():
     modele_gbt = mc.pipeline(gbt).fit(train)
     duree_gbt = round(time.time() - debut_gbt, 1)
 
-    seuil_gbt = mc.choisir_seuil(mc.avec_proba(modele_gbt.transform(validation)))
+    pred_valid_gbt = mc.avec_proba(modele_gbt.transform(validation))
+    seuil_gbt = mc.choisir_seuil(pred_valid_gbt)
+    f1_valid_gbt = mc.metriques(pred_valid_gbt, seuil=seuil_gbt)["f1"]   # sert au choix du modèle
     pred_test_gbt = mc.avec_proba(modele_gbt.transform(test))
     m_gbt = mc.metriques(pred_test_gbt, seuil=seuil_gbt)
     mc.afficher(f"GBT (seuil {seuil_gbt:.3f} sur la validation)", m_gbt)
@@ -192,13 +196,14 @@ def main():
     print("    prévu dans le sujet, et plus robuste au surapprentissage sur ce jeu déséquilibré.")
 
     # ---------------------------------------------------------------- compromis selon le seuil
-    # Meilleur des 3 modèles ML entraînés ici par F1 sur le test
+    # Meilleur modèle choisi sur le F1 de la VALIDATION : le test ne sert qu'au rapport final,
+    # sinon on choisirait le modèle « qui a eu de la chance » sur le test (fuite).
     candidats = [
-        ("Random Forest", m_rf, modele_rf),
-        ("Gradient-Boosted Trees", m_gbt, modele_gbt),
+        ("Random Forest", f1_valid_rf, pred_valid_rf),
+        ("Gradient-Boosted Trees", f1_valid_gbt, pred_valid_gbt),
     ]
-    meilleur_nom, _, meilleur_modele = max(candidats, key=lambda t: t[1].get("f1", 0.0))
-    pred_valid_meilleur = mc.avec_proba(meilleur_modele.transform(validation))
+    meilleur_nom, f1_valid_meilleur, pred_valid_meilleur = max(candidats, key=lambda t: t[1])
+    print(f"\n  Modèle retenu pour le tableau de compromis (F1 validation = {f1_valid_meilleur:.4f}) : {meilleur_nom}")
     table_compromis = compromis_seuil(pred_valid_meilleur, meilleur_nom)
     mc.enregistrer_resultats(spark, "compromis_seuil", {
         "modele": meilleur_nom,

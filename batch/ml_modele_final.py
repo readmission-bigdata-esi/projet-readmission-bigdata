@@ -10,6 +10,9 @@ Ce job :
    metadata.json, et met à jour /models/readmission/LATEST ;
 6. recharge le modèle et l'applique à 5 événements bruts de l'archive Kafka.
 
+Livrable 4 (analyse prescriptive) : metadata.json contient aussi les niveaux de risque
+(faible / moyen / eleve) et l'action recommandée pour chacun, lus par le job d'inférence.
+
 Le test ne sert qu'à évaluer : ni les paramètres ni le seuil ne sont choisis dessus.
 
 Lancement :
@@ -35,6 +38,15 @@ PARAMETRES_DEFAUT = {"numTrees": 100, "maxDepth": 10}
 # Écart minuscule sous le seuil : Spark classe en 1 seulement si p1 est strictement
 # supérieur au seuil, alors que mc.metriques compte p1 >= seuil. Cet écart rend les deux cohérents.
 ECART_SEUIL = 1e-6
+
+# Niveaux de risque (livrable 4) : seuil_moyen = seuil du modèle (F1 max sur la validation),
+# seuil_eleve = p1 au-delà duquel se trouvent les 10 % de séjours les plus à risque (validation).
+QUANTILE_ELEVE = 0.90
+ACTIONS = {
+    "faible": "Suivi standard",
+    "moyen": "Appel de suivi dans les 30 jours",
+    "eleve": "Appel de suivi sous 7 jours + consultation de contrôle",
+}
 
 VARIABLES_BRUTES = (["age"] + mc.NUMERIQUES + mc.CODES + mc.TEXTE
                     + mc.MEDICAMENTS + mc.MEDICAMENTS_RARES + mc.DIAGNOSTICS)
@@ -129,6 +141,27 @@ def main():
 
     noms = mc.noms_features(p_test)
 
+    # 4 bis. Niveaux de risque, choisis sur la VALIDATION puis contrôlés sur le test
+    quantile = p_validation.approxQuantile("p1", [QUANTILE_ELEVE], 0.0)[0]
+    seuil_eleve = max(quantile, seuil)
+    niveaux = {"seuil_moyen": round(seuil, 6), "seuil_eleve": round(seuil_eleve, 6)}
+    print(f"\nNiveaux de risque : moyen si p1 >= {seuil:.4f}, eleve si p1 >= {seuil_eleve:.4f}")
+
+    niveau = (F.when(F.col("p1") >= F.lit(seuil_eleve), "eleve")
+               .when(F.col("p1") >= F.lit(seuil), "moyen").otherwise("faible"))
+    total_test = p_test.count()
+    repartition = (p_test.withColumn("niveau_risque", niveau).groupBy("niveau_risque")
+                   .agg(F.count("*").alias("sejours"), F.avg(mc.LABEL).alias("taux"))
+                   .collect())
+    stats_niveaux = {}
+    print("\n  niveau   séjours   part   taux réel de réadmission < 30 j")
+    for nom in ("faible", "moyen", "eleve"):
+        ligne = next((r for r in repartition if r["niveau_risque"] == nom), None)
+        sejours, taux = (ligne["sejours"], ligne["taux"]) if ligne else (0, 0.0)
+        stats_niveaux[nom] = {"sejours": sejours, "part": round(sejours / total_test, 4),
+                              "taux_readmission": round(taux or 0.0, 4)}
+        print(f"  {nom:<7} {sejours:>8}  {100 * sejours / total_test:5.1f} %  {100 * (taux or 0):6.1f} %")
+
     # 5. Versionnage
     jvm, fs = systeme_fichiers(spark)
     version = premiere_version_libre(jvm, fs)
@@ -145,6 +178,9 @@ def main():
         "seuil": round(seuil, 6),
         "duree_entrainement_s": duree,
         "metriques_test": metriques_test,
+        "niveaux": niveaux,
+        "actions": ACTIONS,
+        "niveaux_test": stats_niveaux,
         "jeux": {"train": effectifs(train), "validation": effectifs(validation), "test": effectifs(test)},
         "variables_brutes": VARIABLES_BRUTES,
         "nb_composantes_vecteur": len(noms),
@@ -176,6 +212,8 @@ def main():
         "seuil": seuil,
         "duree_entrainement_s": duree,
         "test": metriques_test,
+        "niveaux": niveaux,
+        "niveaux_test": stats_niveaux,
     })
     print("\nRésultats enregistrés dans :", mc.RESULTATS_PATH)
 

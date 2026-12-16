@@ -1,0 +1,38 @@
+﻿Paramètres lus dans hdfs://namenode:8020/data/ml/resultats/random_forest_tuning : {'numTrees': 150, 'maxDepth': 10, 'minInstancesPerNode': 1, 'featureSubsetStrategy': 'sqrt'}
+
+===== ENTRAÎNEMENT DU MODÈLE FINAL =====
+Entraînement terminé en 58.3 s
+Seuil choisi sur la validation : 0.5014
+
+----- Modèle final - test (seuil 0.501) -----
+                  prédit 0   prédit 1
+  réel 0 (non)      12118       5175
+  réel 1 (<30 j)     1036       1212
+  precision=0.1898  rappel=0.5391  f1=0.2807  exactitude=0.6822  seuil=0.501  auc_roc=0.6616  auc_pr=0.2073
+
+Colonne 'prediction' identique au seuil sur p1 : OUI
+
+Niveaux de risque : moyen si p1 >= 0.5014, eleve si p1 >= 0.5723
+
+  niveau   séjours   part   taux réel de réadmission < 30 j
+  faible     13154   67.3 %     7.9 %
+  moyen       4288   21.9 %    16.0 %
+  eleve       2099   10.7 %    25.0 %
+
+Modèle sauvegardé : hdfs://namenode:8020/models/readmission/v2
+LATEST -> v2
+
+===== TEST D'INFÉRENCE (modèle rechargé, événements bruts) =====
++------------+------+----------+-------+
+|encounter_id|p1    |prediction|attendu|
++------------+------+----------+-------+
+|55842       |0.3978|0.0       |0      |
+|12522       |0.4422|0.0       |0      |
+|15738       |0.5151|1.0       |1      |
+|62256       |0.3608|0.0       |0      |
+|77076       |0.4317|0.0       |0      |
++------------+------+----------+-------+
+
+Prédictions incohérentes avec le seuil : 0 sur 5
+
+Résultats enregistrés dans : hdfs://namenode:8020/data/ml/resultats
