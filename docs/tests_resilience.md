@@ -128,3 +128,19 @@ Les deux tests sont validés.
 - Le test 2 a été fait sur des données déjà archivées : l'écriture du streaming pendant la panne d'un DataNode n'a pas été testée.
 - Les compteurs de blocs sous-répliqués sont restés à 0 pendant la panne, sans explication vérifiée.
 - Les pannes de Kafka et du NameNode n'ont pas été testées.
+## Livrable 4 — Résilience de l'inférence en temps réel
+
+Les tests suivants seront exécutés lorsque le job d'inférence sera disponible :
+
+- arrêt puis relance du job d'inférence : le checkpoint HDFS doit permettre la reprise sans perte ;
+- arrêt d'un DataNode : le traitement doit continuer grâce à la réplication HDFS ;
+- redémarrage de PostgreSQL : le micro-lot rejoué ne doit créer aucun doublon.
+
+La vérification principale est :
+
+```sql
+SELECT
+    COUNT(*) AS total,
+    COUNT(DISTINCT encounter_id) AS sejours_distincts,
+    COUNT(*) - COUNT(DISTINCT encounter_id) AS doublons
+FROM predictions;
