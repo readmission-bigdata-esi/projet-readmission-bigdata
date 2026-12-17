@@ -154,7 +154,13 @@ WITH mesures AS (
 
         COUNT(*) FILTER (
             WHERE prediction = 0 AND readmitted_reel = '<30'
-        ) AS faux_negatifs
+        ) AS faux_negatifs,
+
+        COUNT(*) FILTER (
+            WHERE prediction = 0 AND readmitted_reel <> '<30'
+        ) AS vrais_negatifs,
+
+        COUNT(*) AS total
     FROM predictions
     WHERE readmitted_reel IS NOT NULL
 )
@@ -173,5 +179,16 @@ SELECT
         2.0 * vrais_positifs /
         NULLIF(2.0 * vrais_positifs + faux_positifs + faux_negatifs, 0),
         3
-    ) AS f1
+    ) AS f1,
+
+    -- Matrice de confusion complète
+    vrais_positifs,
+    faux_positifs,
+    faux_negatifs,
+    vrais_negatifs,
+
+    -- Exactitude = bonnes réponses / total. Elle est trompeuse ici (11 % de réadmis) :
+    -- un modèle qui répond toujours « non » obtient exactitude_toujours_non sans détecter personne.
+    ROUND((vrais_positifs + vrais_negatifs)::numeric / NULLIF(total, 0), 3) AS exactitude,
+    ROUND((faux_positifs + vrais_negatifs)::numeric / NULLIF(total, 0), 3) AS exactitude_toujours_non
 FROM mesures;

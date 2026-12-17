@@ -744,6 +744,15 @@ Le script démarre le cluster, PostgreSQL et Grafana, applique `init_livrable4.s
 
 Tableau de bord : http://localhost:3000 (admin / admin), « Réadmissions — suivi en temps réel ». Journal du job : `docker exec spark-master tail -f /tmp/inference.log`.
 
+Pour montrer le tableau de bord **en direct** (chiffres qui changent toutes les 10 s), on laisse ensuite le producteur publier en continu, en arrière-plan :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\flux_continu.ps1             # 2 événements / s, reprend après les lignes déjà notées
+powershell -ExecutionPolicy Bypass -File scripts\flux_continu.ps1 -Arreter    # arrêt
+```
+
+Le tableau de bord se lit de haut en bas : ① chiffres clés (dont le modèle utilisé), ② répartition des niveaux, ③ patients à appeler en priorité avec l'action, puis la vérification du modèle avec la vraie réadmission du dataset : ④ taux réel de réadmission par niveau, ⑤ matrice de confusion, ⑥ exactitude, précision, rappel et F1.
+
 ### 8.2 Niveaux de risque
 
 | Niveau | Règle sur `p1` (v2) | Action recommandée | Réadmis réels (test) |
@@ -767,19 +776,24 @@ Tableau de bord : http://localhost:3000 (admin / admin), « Réadmissions — su
 | Répartition des niveaux | faible 686 (68,6 %) · moyen 196 (19,6 %) · **élevé 118 (11,8 %)** |
 | Latence moyenne Kafka → PostgreSQL | **14,6 s** (micro-lots de 20 s) |
 | Précision / rappel / F1 en direct | **0,19 / 0,54 / 0,29** |
+| Matrice de confusion en direct | VP 61 · FN 52 · FP 253 · VN 634 |
+| Exactitude en direct | 0,70 (un modèle qui répond toujours « non » : 0,89) |
+| Réadmis réels par niveau | faible **7,6 %** · moyen **13,3 %** · élevé **29,7 %** |
 
 Lecture :
 - **11,8 % de séjours « élevé »** : proche des 10 % attendus, puisque `seuil_eleve` est le quantile 90 % des probabilités de la validation.
 - **Précision, rappel et F1 en direct ≈ ceux du test** du modèle `v2` (0,190 / 0,539 / 0,281) : le modèle se comporte en flux comme sur le jeu de test. Ces mesures restent indicatives : les lignes rejouées sont des séjours historiques, dont certains patients faisaient partie de l'entraînement.
+- **Exactitude 0,70 < 0,89 du modèle « toujours non »** : avec 11 % de réadmis, répondre toujours « non » donne une meilleure exactitude mais ne détecte personne. C'est pour cela que le modèle est jugé sur le rappel, la précision et le F1.
+- **Les niveaux sont utiles** : les patients « élevé » sont réadmis environ 4 fois plus souvent que les « faible » (29,7 % contre 7,6 %).
 - **Latence ≈ 15 s** : elle vient surtout de l'attente du micro-lot suivant (trigger de 20 s), pas du calcul.
 
 #### Captures
 
 | ![](docs/captures/40_l4_dashboard_vue_generale.png) | ![](docs/captures/41_l4_patients_a_suivre.png) |
 |---|---|
-| **L4 · Dashboard Grafana** : chiffres clés, répartition des niveaux, patients à suivre, débit et performance en direct. | **L4 · Patients à suivre** : séjours à risque élevé, triés par probabilité, avec l'action recommandée. |
-| ![](docs/captures/42_l4_dashboard_live.png) | ![](docs/captures/4a_spark_ui_inference.png) |
-| **L4 · Flux actif** : prédictions par minute pendant la publication des 1 000 événements. | **L4 · Spark** : l'archivage et l'inférence tournent en même temps, 1 executor chacun. |
+| **L4 · Dashboard Grafana** en direct (flux continu, 120 prédictions / minute) : chiffres clés et modèle utilisé, niveaux, patients à suivre, vérification du modèle. | **L4 · Patients à suivre** : séjours à risque élevé, triés par probabilité, avec l'action recommandée. |
+| ![](docs/captures/42_l4_verification_modele.png) | ![](docs/captures/4a_spark_ui_inference.png) |
+| **L4 · Vérification du modèle** : taux réel de réadmission par niveau, matrice de confusion, exactitude, précision, rappel et F1. | **L4 · Spark** : l'archivage et l'inférence tournent en même temps, 1 executor chacun. |
 | ![](docs/captures/4a_hdfs_modeles_v2.png) | ![](docs/captures/4a_checkpoint_inference.png) |
 | **L4 · HDFS** : modèles `v1` et `v2`, `LATEST` pointe vers `v2`. | **L4 · Checkpoint** de l'inférence dans HDFS (reprise sans perte ni doublon). |
 
