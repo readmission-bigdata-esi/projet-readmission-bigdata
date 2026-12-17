@@ -74,6 +74,23 @@ Seule la lecture Kafka était remplacée ; le reste est le vrai `main()`.
 | SIGTERM puis relance, micro-lot rejoué (commit supprimé) | lot rejoué, 0 doublon, 0 perte |
 | Latence moyenne `horodatage_prediction − horodatage_kafka` | 3,4 s avec un trigger de 3 s (≈ trigger + quelques s avec 20 s) |
 
+## Résultats sur le cluster (17/12/2026)
+
+Exécution depuis `main` avec l'image Spark reconstruite et `LATEST = v1` (seuil 0,474612,
+`seuil_eleve = 0,60` provisoire, lu dans `metadata.json`).
+
+| Mesure | Valeur observée |
+|---|---|
+| Événements envoyés | 1 000 (`START_ROW=50000`), puis les mêmes 1 000 en rejeu |
+| Micro-lots | 4 lots (154 + 399 + 399 + 48), puis 2 lots au rejeu (706 + 294) |
+| `SELECT count(*), count(DISTINCT encounter_id) FROM predictions` | 1 000 / 1 000 |
+| `SELECT count(*) FROM predictions_lot` | 0 |
+| `SELECT count(*) ... WHERE prediction <> (p1 >= 0.474612)::int` | 0 |
+| `SELECT * FROM v_niveaux` | faible 675 (67,5 %), moyen 275 (27,5 %), eleve 50 (5,0 %) |
+| Après rejeu des 1 000 mêmes événements | 2 000 prédictions calculées, toujours 1 000 lignes stockées |
+| Checkpoint HDFS | `/checkpoints/inference` (commits + offsets écrits) |
+| Tableaux de bord Grafana | 3 présents, dont « Réadmissions — suivi en temps réel » |
+
 ## Captures à faire sur le cluster (`docs/captures/4a_*.png`)
 
 1. `4a_spark_ui_inference.png` : http://localhost:4040 → onglet *Structured Streaming*, requête `inference` active.

@@ -757,25 +757,34 @@ Tableau de bord : http://localhost:3000 (admin / admin), « Réadmissions — su
 
 ### 8.3 Résultats de l'exécution sur le cluster
 
+Exécution du 17/12/2026 avec `LATEST = v1` (seuil 0,474612), image Spark reconstruite depuis `main` :
+
 | Mesure | Valeur |
 |---|---|
-| Nombre de prédictions | à compléter |
-| Latence moyenne | à compléter |
-| Doublons (`count(*) - count(DISTINCT encounter_id)`) | à compléter |
-| Précision / rappel / F1 en direct | à compléter |
+| Événements publiés | 1 000 (`START_ROW=50000`), puis les mêmes 1 000 en rejeu |
+| Micro-lots | 4 lots à la 1re passe, 2 lots au rejeu (trigger 20 s) |
+| Prédictions finales | **1 000** lignes, **1 000** `encounter_id` distincts |
+| `predictions_lot` après exécution | **0** ligne (le trigger déverse vers `predictions`) |
+| Doublons après rejeu des 1 000 événements | **0** (2 000 calculées, toujours 1 000 stockées) |
+| Répartition des niveaux | faible 675 (67,5 %), moyen 275 (27,5 %), eleve 50 (5,0 %) |
+| Cohérence `prediction = p1 >= seuil` | **0** incohérence |
+| Checkpoint | `/checkpoints/inference` écrit (reprise sans perte) |
+| Latence / F1 en direct | non mesurés sur ce jeu (voir le test local dans [docs/livrable4_inference.md](docs/livrable4_inference.md)) |
 
 La résilience du livrable 4 est décrite dans [docs/tests_resilience.md](docs/tests_resilience.md).
 
 ### 8.4 Tâches restantes — Zaid (partie A)
 
 - [x] Job d'inférence, scripts et documentation du contrat.
-- [x] Contrat PostgreSQL (partie B d'Ines) et tableau de bord (partie C de Marya) intégrés.
-- [x] Tests automatisés verrouillant le contrat d'inférence (§ 12).
-- [ ] Exécuter la chaîne complète sur le cluster avec `LATEST = v1` et joindre le journal.
-- [ ] Jouer le test « 1 000 événements ⇒ 1 000 lignes » : 0 doublon, `predictions_lot` vide, cohérence `prediction = p1 >= seuil`.
-- [ ] Faire les captures `docs/captures/4a_spark_ui_inference.png`, `4a_console_microlots.png` et `4a_niveaux_postgres.png`.
-- [ ] Mettre à jour [docs/livrable4_inference.md](docs/livrable4_inference.md) avec les résultats réels (et le seuil exact de `metadata.json`).
-- [ ] Exécuter `python -m pytest -m "not integration"` puis `python -m pytest` (PySpark local).
+- [x] Fusion des parties B (Ines) et C (Marya) dans `main`, résolution des conflits README / SQL.
+- [x] Contrat PostgreSQL appliqué au démarrage de PostgreSQL (`docker-compose.yml`) et healthcheck corrigé (port Spark configurable).
+- [x] Tests automatisés verrouillant le contrat d'inférence (§ 12) et CI GitHub Actions.
+- [x] Exécuter la chaîne complète sur le cluster avec `LATEST = v1` : journal dans `/tmp/inference.log` et résultats au § 8.3.
+- [x] Jouer le test « 1 000 événements ⇒ 1 000 lignes » : 0 doublon après rejeu, `predictions_lot` vide, `prediction = p1 >= seuil` vérifié.
+- [x] Exécuter `python -m pytest` (19 passés, 1 échec attendu) avec PySpark local.
+- [x] Mettre à jour [docs/livrable4_inference.md](docs/livrable4_inference.md) avec les résultats du cluster et le seuil exact (0,474612).
+- [ ] Faire les captures `docs/captures/4a_spark_ui_inference.png`, `4a_console_microlots.png` et `4a_niveaux_postgres.png` (seul point encore ouvert).
+- [ ] Réentraîner / versionner `v2` dans HDFS si l'on veut appliquer les seuils du § 8.2 en direct.
 
 ---
 
@@ -826,11 +835,11 @@ La résilience du livrable 4 est décrite dans [docs/tests_resilience.md](docs/t
 | Étudiant | Livrable 1 | Livrable 2 | Livrable 3 | Livrable 4 |
 |---|---|---|---|---|
 | BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique | Modèle v2 (`CrossValidator` par patient, niveaux de risque), notebooks de comparaison, image Jupyter ; intégration des PR |
-| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs | Job d'inférence et scripts, tests `tests/`, healthcheck, CI, documentation des § 8 / § 12 |
+| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs | Job d'inférence et scripts, intégration des parties B/C, tests `tests/`, healthcheck, CI, vérification cluster (§ 8.3), documentation des § 8 / § 12 |
 | ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final `v1` versionné, test d'inférence sur événements bruts, clôture du livrable | Dashboard Grafana des prédictions, figure d'architecture, documentation du L4 |
 | KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest, script de démo du livrable 3 | Tables, trigger et vues PostgreSQL du L4, démo et protocole de résilience |
 
-*Répartition des commits (hors fusions) : Aymen 43, Zaid 21, Ines 20, Marya 8.*
+*Répartition des commits (hors fusions) : Aymen 43, Zaid 22, Ines 20, Marya 10.*
 
 ---
 
