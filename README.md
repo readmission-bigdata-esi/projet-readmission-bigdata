@@ -14,7 +14,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 5. [Livrable 1 — Cluster et couche d'ingestion](#5-livrable-1--cluster-et-couche-dingestion)
 6. [Livrable 2 — Analyse batch](#6-livrable-2--analyse-batch)
 7. [Livrable 3 — Pipeline ML](#7-livrable-3--pipeline-ml)
-8. [Livrable 4 — à venir](#8-livrable-4--à-venir)
+8. [Livrable 4 — Inférence en temps réel et analyse prescriptive](#8-livrable-4--inférence-en-temps-réel-et-analyse-prescriptive)
 9. [Documentation](#9-documentation)
 10. [Organisation du dépôt](#10-organisation-du-dépôt)
 11. [Équipe et contributions](#11-équipe-et-contributions)
@@ -39,7 +39,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 | **1** | Cluster Docker, figure d'architecture, couche d'ingestion Kafka → HDFS | ✅ terminé | [§ 5](#5-livrable-1--cluster-et-couche-dingestion) |
 | **2** | Kafka → Spark → HDFS → analyse batch (préparation des données, indicateurs Spark SQL, export PostgreSQL) | ✅ terminé | [§ 6](#6-livrable-2--analyse-batch) |
 | **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés (5 dans le notebook de comparaison), tuning du Random Forest, modèle versionné | ✅ terminé | [§ 7](#7-livrable-3--pipeline-ml) |
-| **4** | Inférence en streaming → PostgreSQL → tableau de bord | à venir | [§ 8](#8-livrable-4--à-venir) |
+| **4** | Inférence en streaming → PostgreSQL → tableau de bord | 🟡 en cours | [§ 8](#8-livrable-4--inférence-en-temps-réel-et-analyse-prescriptive) |
 
 ---
 
@@ -696,9 +696,51 @@ Les notebooks tournent sur le cluster (JupyterLab, profil `notebook`) :
 powershell -ExecutionPolicy Bypass -File scripts\lancer_notebook.ps1   # puis http://localhost:8888
 ```
 
-## 8. Livrable 4 — à venir
+## 8. Livrable 4 — Inférence en temps réel et analyse prescriptive
 
-Job Structured Streaming qui charge le modèle versionné au démarrage et prédit sur les nouveaux événements Kafka ; écriture des prédictions dans PostgreSQL ; tableau de bord (bonus).
+**Objectif.** Chaque sortie d'hôpital publiée dans Kafka reçoit en temps réel une probabilité de réadmission à moins de 30 jours, un niveau de risque et une action. Le projet couvre ainsi les quatre types d'analyse : descriptive (L2), diagnostique (analyse des erreurs), prédictive (L3) et **prescriptive** (L4).
+
+```
+producer → Kafka → inference_streaming.py (modèle LATEST = v2)
+         → predictions_lot → trigger → predictions → Grafana
+```
+
+| Partie | Contenu | Référence |
+|---|---|---|
+| D | Modèle v2 et niveaux de risque | [docs/livrable4_modele_v2.md](docs/livrable4_modele_v2.md) |
+| A | Job d'inférence Spark | [docs/livrable4_inference.md](docs/livrable4_inference.md) |
+| B | Tables, trigger et vues PostgreSQL | [init_livrable4.sql](infra/postgres/init_livrable4.sql) |
+| C | Tableau de bord Grafana | [dashboard_predictions.json](infra/grafana/dashboard_predictions.json) |
+
+### Lancement
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo_livrable4.ps1
+powershell -ExecutionPolicy Bypass -File scripts\start_inference.ps1
+docker compose --profile monitoring up -d grafana
+docker compose --profile ingestion run --rm -e MAX_EVENTS=1000 -e START_ROW=50000 -e EVENTS_PER_SECOND=5 producer
+```
+
+Tableau de bord : http://localhost:3000 (admin / admin), « Réadmissions — suivi en temps réel ».
+
+### Niveaux de risque
+
+| Niveau | Règle sur `p1` | Action recommandée | Réadmis réels (test) |
+|---|---|---|---|
+| faible | p1 < 0,5014 | Suivi standard | 7,9 % |
+| moyen | 0,5014 ≤ p1 < 0,5723 | Appel de suivi dans les 30 jours | 16,0 % |
+| élevé | p1 ≥ 0,5723 (10 % les plus à risque) | Appel de suivi sous 7 jours + consultation de contrôle | 25,0 % |
+
+### Résultats
+
+| Mesure | Valeur |
+|---|---|
+| Nombre de prédictions | à compléter |
+| Latence moyenne | à compléter |
+| Doublons (`count(*) - count(DISTINCT encounter_id)`) | à compléter |
+| Précision / rappel / F1 en direct | à compléter |
+
+La résilience est décrite dans [docs/tests_resilience.md](docs/tests_resilience.md).
 
 ---
 
@@ -730,7 +772,7 @@ Job Structured Streaming qui charge le modèle versionné au démarrage et préd
 ├── ingestion/                # producteur Kafka, schéma des événements, consumer de la DLQ
 ├── streaming/                # jobs Structured Streaming (archivage ; inférence au L4)
 ├── batch/                    # analyse batch : préparation, indicateurs, export PostgreSQL (L2) ; ML (L3)
-├── dashboard/                # tableau de bord (L4, bonus)
+├── dashboard/                # dashboard Grafana du L4 : voir infra/grafana/dashboard_predictions.json
 ├── notebooks/                # notebooks ML : comparaison des 5 algorithmes, analyse de l'horizon (JupyterLab)
 ├── scripts/                  # téléchargement, démos L1 / L2, vérification, healthcheck
 ├── data/                     # dataset (non versionné)
@@ -741,9 +783,9 @@ Job Structured Streaming qui charge le modèle versionné au démarrage et préd
 
 ## 11. Équipe et contributions
 
-| Étudiant | Livrable 1 | Livrable 2 | Livrable 3 (en cours) |
-|---|---|---|---|
-| BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique |
-| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs |
-| ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final versionné, test d'inférence sur événements bruts, clôture du livrable |
-| KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest, script de démo du livrable 3 |
+| Étudiant | Livrable 1 | Livrable 2 | Livrable 3 | Livrable 4 |
+|---|---|---|---|---|
+| BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique | Modèle v2 (validation croisée par patient), niveaux de risque, répartition du L4 |
+| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs | Job d'inférence Spark Structured Streaming |
+| ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final versionné, test d'inférence sur événements bruts, clôture du livrable | Dashboard Grafana, figure d'architecture, documentation du L4 |
+| KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest, script de démo du livrable 3 | Base PostgreSQL du L4 (tables, trigger, vues), démo et tests de résilience |
