@@ -24,7 +24,7 @@ def test_readme_reflete_l_avancement_reel():
     assert "Livrable 3 (en cours)" not in texte         # L3 est terminé
     assert "## 8. Livrable 4 — Inférence en temps réel et analyse prescriptive" in texte
     assert "## 12. Tests automatisés" in texte
-    assert "Tâches restantes — Zaid" in texte
+    assert "Tâches restantes" not in texte              # version finale : plus de liste de tâches
 
 
 def test_sections_et_fichiers_de_tests_referenced():

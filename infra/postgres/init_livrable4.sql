@@ -100,11 +100,13 @@ ORDER BY CASE niveau_risque
 END;
 
 -- Patients à risque élevé des dernières 24 heures.
-CREATE OR REPLACE VIEW v_patients_a_suivre AS
+-- DROP d'abord : PostgreSQL refuse de renommer une colonne de vue avec CREATE OR REPLACE.
+DROP VIEW IF EXISTS v_patients_a_suivre;
+CREATE VIEW v_patients_a_suivre AS
 SELECT
     encounter_id,
     patient_nbr,
-    ROUND(p1::numeric, 3) AS probabilite_relecture,
+    ROUND(p1::numeric, 3) AS probabilite_readmission,
     niveau_risque,
     action_recommandee,
     age,

@@ -737,11 +737,10 @@ Le job relit `LATEST` à chaque micro-lot : le passage de `v1` à `v2` se fait s
 ### 8.1 Lancement
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\demo_livrable4.ps1
-powershell -ExecutionPolicy Bypass -File scripts\start_inference.ps1
-docker compose --profile monitoring up -d grafana
-docker compose --profile ingestion run --rm -e MAX_EVENTS=1000 -e START_ROW=50000 -e EVENTS_PER_SECOND=5 producer
+powershell -ExecutionPolicy Bypass -File scripts\demo_livrable4.ps1      # options : -Evenements 1000 -Debut 50000 -Debit 5
 ```
+
+Le script démarre le cluster, PostgreSQL et Grafana, applique `init_livrable4.sql` (relançable), lance l'archivage et l'inférence (1 executor chacun), publie les sorties d'hôpital puis affiche les contrôles (doublons, version du modèle, niveaux, latence, performance en direct). Le modèle `v2` doit être présent dans HDFS (`scripts\lancer_modele_v2.ps1`, ≈ 20 min, une seule fois).
 
 Tableau de bord : http://localhost:3000 (admin / admin), « Réadmissions — suivi en temps réel ». Journal du job : `docker exec spark-master tail -f /tmp/inference.log`.
 
@@ -753,11 +752,24 @@ Tableau de bord : http://localhost:3000 (admin / admin), « Réadmissions — su
 | moyen | 0,5014 ≤ p1 < 0,5723 | Appel de suivi dans les 30 jours | 16,0 % |
 | élevé | p1 ≥ 0,5723 (10 % les plus à risque) | Appel de suivi sous 7 jours + consultation de contrôle | 25,0 % |
 
-> Le HDFS de test contient encore `LATEST = v1` (seuil 0,4746, `seuil_eleve` provisoire 0,60) : les seuils ci-dessus s'appliquent dès que `LATEST` pointera vers `v2` après réentraînement.
+> Avec un HDFS qui ne contient que `v1`, le job applique le seuil de `v1` (0,4746) et un `seuil_eleve` provisoire de 0,60 : les niveaux ne sont alors pas ceux ci-dessus. La démonstration finale utilise `v2`.
 
 ### 8.3 Résultats de l'exécution sur le cluster
 
-Exécution du 17/12/2026 avec `LATEST = v1` (seuil 0,474612), image Spark reconstruite depuis `main` :
+#### Exécution finale avec le modèle `v2`
+
+| Mesure | Valeur |
+|---|---|
+| Événements publiés | à compléter |
+| Prédictions stockées / séjours distincts / doublons | à compléter |
+| Version du modèle (`version_modele`) | à compléter |
+| Répartition des niveaux (faible / moyen / élevé) | à compléter |
+| Latence moyenne Kafka → PostgreSQL | à compléter |
+| Précision / rappel / F1 en direct | à compléter |
+
+#### Validation de la chaîne (17/12/2026, modèle `v1`)
+
+Premiers tests de bout en bout, faits avant le passage à `v2` (seuil 0,474612) :
 
 | Mesure | Valeur |
 |---|---|
@@ -772,19 +784,6 @@ Exécution du 17/12/2026 avec `LATEST = v1` (seuil 0,474612), image Spark recons
 | Latence / F1 en direct | non mesurés sur ce jeu (voir le test local dans [docs/livrable4_inference.md](docs/livrable4_inference.md)) |
 
 La résilience du livrable 4 est décrite dans [docs/tests_resilience.md](docs/tests_resilience.md).
-
-### 8.4 Tâches restantes — Zaid (partie A)
-
-- [x] Job d'inférence, scripts et documentation du contrat.
-- [x] Fusion des parties B (Ines) et C (Marya) dans `main`, résolution des conflits README / SQL.
-- [x] Contrat PostgreSQL appliqué au démarrage de PostgreSQL (`docker-compose.yml`) et healthcheck corrigé (port Spark configurable).
-- [x] Tests automatisés verrouillant le contrat d'inférence (§ 12) et CI GitHub Actions.
-- [x] Exécuter la chaîne complète sur le cluster avec `LATEST = v1` : journal dans `/tmp/inference.log` et résultats au § 8.3.
-- [x] Jouer le test « 1 000 événements ⇒ 1 000 lignes » : 0 doublon après rejeu, `predictions_lot` vide, `prediction = p1 >= seuil` vérifié.
-- [x] Exécuter `python -m pytest` (19 passés, 1 échec attendu) avec PySpark local.
-- [x] Mettre à jour [docs/livrable4_inference.md](docs/livrable4_inference.md) avec les résultats du cluster et le seuil exact (0,474612).
-- [ ] Faire les captures `docs/captures/4a_spark_ui_inference.png`, `4a_console_microlots.png` et `4a_niveaux_postgres.png` (seul point encore ouvert).
-- [ ] Réentraîner / versionner `v2` dans HDFS si l'on veut appliquer les seuils du § 8.2 en direct.
 
 ---
 

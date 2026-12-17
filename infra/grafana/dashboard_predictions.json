@@ -260,7 +260,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "eleve"
+              "options": "élevé"
             },
             "properties": [
               {
@@ -280,7 +280,7 @@
             "lastNotNull"
           ],
           "fields": "",
-          "values": true
+          "values": false
         },
         "legend": {
           "displayMode": "table",
@@ -309,7 +309,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT niveau_risque, nombre_predictions FROM v_niveaux;"
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE niveau_risque = 'faible') AS \"faible\",\n       COUNT(*) FILTER (WHERE niveau_risque = 'moyen')  AS \"moyen\",\n       COUNT(*) FILTER (WHERE niveau_risque = 'eleve')  AS \"élevé\"\nFROM predictions;"
         }
       ]
     },
