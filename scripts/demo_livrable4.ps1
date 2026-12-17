@@ -8,7 +8,9 @@ Write-Host "`n=== 2. Attente de HDFS ===" -ForegroundColor Cyan
 docker exec namenode /opt/hadoop/bin/hdfs dfsadmin -safemode wait
 
 Write-Host "`n=== 3. Initialisation PostgreSQL Livrable 4 ===" -ForegroundColor Cyan
-Get-Content -Raw infra/postgres/init_livrable4.sql |
+Get-Content -Raw infra/postgres/init_livrable4.sql |Write-Host "`n=== 4. Archivage et inférence ===" -ForegroundColor Cyan
+powershell -ExecutionPolicy Bypass -File scripts/start_archive.ps1
+powershell -ExecutionPolicy Bypass -File scripts/start_inference.ps1
     docker exec -i postgres psql -U readmission -d readmission
 
 Write-Host "`n=== 4. Inférence : à activer après livraison de Zaid ===" -ForegroundColor Yellow
