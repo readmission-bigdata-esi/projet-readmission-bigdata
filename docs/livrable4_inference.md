@@ -23,7 +23,7 @@ l'archivage.
 ```powershell
 docker compose up -d namenode datanode1 datanode2 kafka spark-master spark-worker-1 spark-worker-2
 docker compose --profile restitution up -d postgres
-# tables du contrat (partie B)
+# tables du contrat (fourni dans le dépôt)
 docker exec -i postgres sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB' < infra/postgres/init_livrable4.sql
 powershell -ExecutionPolicy Bypass -File scripts\start_archive.ps1      # facultatif, en parallèle
 powershell -ExecutionPolicy Bypass -File scripts\start_inference.ps1
@@ -48,8 +48,9 @@ docker exec -it postgres sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
 ```sql
 -- +1 000 lignes et aucun doublon
 SELECT count(*) AS lignes, count(DISTINCT encounter_id) AS sejours FROM predictions;
--- prediction cohérente avec le seuil du modèle (0,475 pour v1, voir metadata.json) : doit donner 0
-SELECT count(*) AS incoherents FROM predictions WHERE prediction <> (p1 >= 0.475)::int AND version_modele = 'v1';
+-- prediction cohérente avec le seuil exact de v1 (metadata.json : 0,474612) : doit donner 0
+SELECT count(*) AS incoherents FROM predictions
+WHERE version_modele = 'v1' AND prediction <> (p1 >= 0.4746)::int;
 -- répartition des niveaux (capture)
 SELECT count(*), niveau_risque FROM predictions GROUP BY 2;
 -- la table de lot reste vide (le trigger renvoie NULL)

@@ -6,6 +6,7 @@ data/*
 # Python
 __pycache__/
 *.pyc
+.pytest_cache/
 .venv/
 .ipynb_checkpoints/
 # Spark / Hadoop locaux

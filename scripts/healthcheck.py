@@ -4,7 +4,6 @@ import json
 import re
 import subprocess
 import sys
-from urllib.request import urlopen
 
 from confluent_kafka.admin import AdminClient
 
@@ -80,10 +79,22 @@ def check_kafka():
 
 
 def check_spark():
-    """Vérifie que Spark Master répond et possède 2 workers ALIVE."""
+    """Vérifie que Spark Master répond et possède 2 workers ALIVE.
+
+    On interroge le master *depuis le conteneur* : le port publié sur l'hôte
+    (SPARK_MASTER_UI_PORT, 8085 sur certaines machines) peut être modifié dans
+    .env, voire occupé par un autre service. Le port interne 8080, lui, est fixe.
+    """
     try:
-        with urlopen("http://localhost:8080/json/", timeout=5) as response:
-            data = json.load(response)
+        result = subprocess.run(
+            ["docker", "exec", "spark-master", "curl", "-sf", "http://localhost:8080/json/"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        if result.returncode != 0:
+            return False, f"Spark Master indisponible : {result.stderr.strip()}"
+        data = json.loads(result.stdout)
 
         workers = data.get("workers", [])
         alive_workers = [

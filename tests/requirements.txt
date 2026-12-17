@@ -1,0 +1,2 @@
+# Tests rapides (aucune dépendance sur le cluster)
+pytest>=8,<10

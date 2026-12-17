@@ -1,5 +1,7 @@
 # Prédiction des réadmissions hospitalières des patients diabétiques à l'aide d'une architecture Big Data
 
+[![Tests](https://github.com/readmission-bigdata-esi/projet-readmission-bigdata/actions/workflows/tests.yml/badge.svg)](https://github.com/readmission-bigdata-esi/projet-readmission-bigdata/actions/workflows/tests.yml)
+
 Projet **Big Data Plateformes / Big Data Analytics** — ESI Rabat, 3A ISITD, 2026-2027
 Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, ZIANE Marya, KARAM Ines
 
@@ -14,10 +16,11 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 5. [Livrable 1 — Cluster et couche d'ingestion](#5-livrable-1--cluster-et-couche-dingestion)
 6. [Livrable 2 — Analyse batch](#6-livrable-2--analyse-batch)
 7. [Livrable 3 — Pipeline ML](#7-livrable-3--pipeline-ml)
-8. [Livrable 4 — à venir](#8-livrable-4--à-venir)
+8. [Livrable 4 — en cours](#8-livrable-4--en-cours)
 9. [Documentation](#9-documentation)
 10. [Organisation du dépôt](#10-organisation-du-dépôt)
 11. [Équipe et contributions](#11-équipe-et-contributions)
+12. [Tests automatisés](#12-tests-automatisés)
 
 ---
 
@@ -39,7 +42,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 | **1** | Cluster Docker, figure d'architecture, couche d'ingestion Kafka → HDFS | ✅ terminé | [§ 5](#5-livrable-1--cluster-et-couche-dingestion) |
 | **2** | Kafka → Spark → HDFS → analyse batch (préparation des données, indicateurs Spark SQL, export PostgreSQL) | ✅ terminé | [§ 6](#6-livrable-2--analyse-batch) |
 | **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés (5 dans le notebook de comparaison), tuning du Random Forest, modèle versionné | ✅ terminé | [§ 7](#7-livrable-3--pipeline-ml) |
-| **4** | Inférence en streaming → PostgreSQL → tableau de bord | à venir | [§ 8](#8-livrable-4--à-venir) |
+| **4** | Modèle v2 (validation croisée par patient, niveaux de risque) + inférence Kafka → modèle → PostgreSQL | **en cours** — code présent, à exécuter sur le cluster | [§ 8](#8-livrable-4--en-cours) |
 
 ---
 
@@ -71,7 +74,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 **Prérequis**
 - Docker Desktop (Windows / macOS) ou Docker Engine + Compose v2.24 ou plus récent.
 - **8 Go de RAM** alloués à Docker, 4 cœurs, environ 6 Go de disque.
-- Ports libres : 9870, 8080, 18081, 18082, 8090, 4040, 29092 (modifiables dans `.env`). Arrêter d'abord les clusters des TP précédents.
+- Ports libres : 9870, 8080 (ou 8085), 18081, 18082, 8090, 4040, 29092, 5432, 9308, 3000, 9090 (modifiables dans `.env` ou par un override). Arrêter d'abord les clusters des TP précédents.
 
 **Commandes** (depuis la racine du dépôt, PowerShell ; les scripts `.sh` sont les équivalents Linux) :
 
@@ -85,6 +88,21 @@ powershell -ExecutionPolicy Bypass -File scripts\demo_livrable2.ps1      # démo
 ```
 
 **Arrêt :** `docker compose --profile ingestion --profile monitoring --profile restitution down` arrête tout et **conserve les données** (volumes HDFS, Kafka, PostgreSQL). Ajouter `-v` pour repartir de zéro.
+
+**Ports déjà occupés :** si 5432 ou 8080 sont pris par un autre service, poser un `docker-compose.override.yml` à la racine du dépôt :
+
+```yaml
+services:
+  postgres:
+    ports: !reset
+      - "15432:5432"          # hôte ; le réseau Docker reste sur postgres:5432
+  spark-master:
+    ports: !reset
+      - "8085:8080"           # UI du master : port interne 8080, port hôte libre
+      - "4040:4040"
+```
+
+`!reset` (Compose ≥ 2.24) remplace la liste au lieu de l'ajouter. `scripts/healthcheck.py` interroge le master **depuis le conteneur** (`docker exec … localhost:8080`) : il fonctionne donc quel que soit le port publié sur l'hôte.
 
 ---
 
@@ -133,6 +151,8 @@ Réglages du producteur dans `.env` : `EVENTS_PER_SECOND=0` (vitesse maximale), 
 | Schéma (59 colonnes) | ✅ conforme | idem |
 | Valeurs `?` résiduelles | **0** | idem |
 | Réplication HDFS / santé du système de fichiers | 2,0 / HEALTHY | [docs/verification_livrable1.txt](docs/verification_livrable1.txt) |
+
+> **Rejeu du producteur :** sur le cluster de test, `/data/raw/hospital_discharges` contient **215 320** lignes, soit exactement 2 × 101 766 : le producteur a été lancé deux fois avec le même jeu. `batch/preparation.py` déduplique sur `encounter_id` (101 766 séjours uniques, puis 99 343 après exclusions), donc tous les résultats L2/L3 sont corrects. Le chiffre « 101 766 archivés » du tableau compte les **séjours uniques**, pas les lignes physiques.
 
 ### 5.4 Captures — livrable 1
 
@@ -696,9 +716,34 @@ Les notebooks tournent sur le cluster (JupyterLab, profil `notebook`) :
 powershell -ExecutionPolicy Bypass -File scripts\lancer_notebook.ps1   # puis http://localhost:8888
 ```
 
-## 8. Livrable 4 — à venir
+## 8. Livrable 4 — en cours
 
-Job Structured Streaming qui charge le modèle versionné au démarrage et prédit sur les nouveaux événements Kafka ; écriture des prédictions dans PostgreSQL ; tableau de bord (bonus).
+**Attendu :** inférence en temps réel sur les nouveaux événements Kafka, restitution dans PostgreSQL et tableau de bord (bonus). **État : partiel** — le modèle v2 et le job d'inférence sont dans le dépôt, mais la chaîne complète n'a pas encore été exécutée sur le cluster Docker.
+
+### 8.1 Ce qui est déjà livré
+
+| Pièce | Fichier | Détail |
+|---|---|---|
+| Modèle v2 | `batch/ml_comparaison.py`, `batch/ml_tuning_rf.py`, `batch/ml_modele_final.py` | `CrossValidator` 3 plis par patient, seuil choisi sur la validation, niveaux de risque et actions dans `metadata.json` — voir [docs/livrable4_modele_v2.md](docs/livrable4_modele_v2.md) |
+| Inférence streaming | `streaming/inference_streaming.py`, `streaming/evenements.py` | Kafka → `PipelineModel` chargé depuis `LATEST` → `p1`, `prediction`, `niveau_risque`, `action_recommandee` → JDBC `predictions_lot`, checkpoint HDFS, trigger 20 s |
+| Scripts | `scripts/start_inference.ps1` / `.sh`, `scripts/stop_inference.ps1` | attente du safe mode, contrôle du modèle et des tables, arrêt propre (SIGTERM) |
+| Tests | `tests/` | contrat d'inférence, schéma, découpage et intégration PySpark — voir [§ 12](#12-tests-automatisés) |
+
+Le job relit `LATEST` à chaque micro-lot : le passage de `v1` à `v2` se fait sans redémarrage. La colonne `readmitted` est renommée `readmitted_reel` et n'est **jamais** soumise au modèle ; les seuils et actions sont lus dans `metadata.json` (avec des valeurs par défaut pour `v1`).
+
+> **État des tests :** les tests décrits dans [docs/livrable4_inference.md](docs/livrable4_inference.md) ont été exécutés en local (source fichiers à la place de Kafka), pas encore sur le cluster.
+
+### 8.2 Tâches restantes — Zaid (partie A)
+
+- [x] Écrire le job d'inférence, les scripts de lancement et la documentation du contrat.
+- [x] Ajouter les tests automatisés qui verrouillent le contrat d'inférence (§ 12).
+- [ ] **Dépendance bloquante :** récupérer `infra/postgres/init_livrable4.sql` (partie B d'Ines : tables `predictions_lot` / `predictions` et trigger de déduplication). Sans ce fichier, `scripts/start_inference.ps1` refuse de démarrer.
+- [ ] Lancer `scripts/start_inference.ps1` sur le cluster (PostgreSQL démarré, archivage en parallèle) et conserver le journal `/tmp/inference.log`.
+- [ ] Jouer le test « 1 000 événements ⇒ 1 000 lignes » de [docs/livrable4_inference.md](docs/livrable4_inference.md) : 0 doublon, `predictions_lot` vidé par le trigger, cohérence `prediction = (p1 >= seuil)`.
+- [ ] Faire les captures `docs/captures/4a_spark_ui_inference.png`, `4a_console_microlots.png` et `4a_niveaux_postgres.png`.
+- [ ] Corriger `docs/livrable4_inference.md` : le seuil `0,475` de `v1` y est encore cité alors que `LATEST` pointe désormais vers `v2` (`0,5014`).
+- [ ] Exécuter `python -m pytest -m "not integration"` puis `python -m pytest` (avec PySpark local) et joindre le résultat.
+- [ ] Ajouter le dashboard PostgreSQL des prédictions (bonus) dans `infra/grafana/`.
 
 ---
 
@@ -712,6 +757,10 @@ Job Structured Streaming qui charge le modèle versionné au démarrage et préd
 | [docs/verification_output_livrable1.md](docs/verification_output_livrable1.md) | Rapport de vérification PySpark des données archivées (L1) |
 | [docs/verification_livrable1.txt](docs/verification_livrable1.txt) | Vérification en ligne de commande de la chaîne (L1) |
 | [batch/README.md](batch/README.md) | Jobs batch du livrable 2 |
+| [docs/livrable4_modele_v2.md](docs/livrable4_modele_v2.md) | Modèle v2 : validation croisée par patient et niveaux de risque |
+| [docs/livrable4_inference.md](docs/livrable4_inference.md) | Job d'inférence streaming et contrat PostgreSQL (partie A) |
+| [docs/tests_resilience.md](docs/tests_resilience.md) | Tests de résilience HDFS / Kafka (L1) |
+| [tests/README.md](tests/README.md) | Suite de tests automatisés (rapides + intégration PySpark) |
 
 ---
 
@@ -733,6 +782,7 @@ Job Structured Streaming qui charge le modèle versionné au démarrage et préd
 ├── dashboard/                # tableau de bord (L4, bonus)
 ├── notebooks/                # notebooks ML : comparaison des 5 algorithmes, analyse de l'horizon (JupyterLab)
 ├── scripts/                  # téléchargement, démos L1 / L2, vérification, healthcheck
+├── tests/                    # tests automatisés : contrats, schéma, docs, intégration PySpark
 ├── data/                     # dataset (non versionné)
 └── docs/                     # architecture, données, choix techniques, runbook, captures
 ```
@@ -741,9 +791,41 @@ Job Structured Streaming qui charge le modèle versionné au démarrage et préd
 
 ## 11. Équipe et contributions
 
-| Étudiant | Livrable 1 | Livrable 2 | Livrable 3 (en cours) |
-|---|---|---|---|
-| BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique |
-| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs |
-| ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final versionné, test d'inférence sur événements bruts, clôture du livrable |
-| KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest, script de démo du livrable 3 |
+| Étudiant | Livrable 1 | Livrable 2 | Livrable 3 | Livrable 4 (en cours) |
+|---|---|---|---|---|
+| BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique | Modèle v2 (`CrossValidator` par patient, niveaux de risque), notebooks de comparaison, image Jupyter ; intégration des PR |
+| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs | Job d'inférence et scripts (PR #17), contrat `init_livrable4.sql`, tests `tests/`, healthcheck, CI et mise à jour des § 8 / § 12 |
+| ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final `v1` versionné, test d'inférence sur événements bruts, clôture du livrable | — (aucune contribution enregistrée à ce jour) |
+| KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest, script de démo du livrable 3 | Partie B initialement prévue (`init_livrable4.sql`) : finalisée dans le cadre des tâches du § 8.2 |
+
+*Répartition des commits (hors fusions) : Aymen 43, Zaid 20, Ines 17, Marya 8.*
+
+---
+
+## 12. Tests automatisés
+
+Une suite `pytest` verrouille les contrats qui étaient jusqu'ici vérifiés à la main : fuite entre les jeux, cohérence `prediction` / seuil, schéma des événements, metadata du modèle, contrat PostgreSQL du livrable 4 et liens de documentation. Détails : [tests/README.md](tests/README.md).
+
+**Démarrage rapide** (depuis la racine du dépôt) :
+
+```powershell
+python -m pip install -r tests\requirements.txt                 # pytest uniquement
+python -m pytest -m "not integration"                           # ~1 s, sans Spark / Docker / Kafka
+python -m pip install -r tests\requirements-integration.txt     # facultatif : pyspark 4.1.3 + numpy
+python -m pytest                                                # ajoute les tests PySpark locaux (Java 17)
+```
+
+| Fichier | Ce qui est testé |
+|---|---|
+| `tests/test_schema.py` | `?` / vide / `NA` → `null`, typage des entiers, clé `patient_nbr`, parité producteur ↔ `evenements.py` |
+| `tests/test_split.py` | seuils 70 / 80, hachage `xxhash64` par patient, absence de découpage aléatoire |
+| `tests/test_modele.py` | `metadata.json` (seuil, niveaux, actions), `prediction = p1 >= seuil`, colonnes exactes du contrat d'inférence |
+| `tests/test_contrat_l4.py` | présence de `init_livrable4.sql`, colonnes `predictions_lot`, trigger anti-doublon, captures `4a_*` |
+| `tests/test_docs.py` | liens locaux du README, état réel des livrables 3 et 4 |
+| `tests/test_integration.py` | `seau_patient` sans fuite, pipeline ML sur jeu synthétique, `predire()` (seuils, niveaux, `readmitted` renommée) |
+
+Les tests d'intégration utilisent un Spark `local[2]` et de petits jeux synthétiques : aucun HDFS, Kafka ou PostgreSQL n'est nécessaire. Sans PySpark installé, ils sont **ignorés** (`importorskip`), pas comptés comme des échecs.
+
+Un test reste volontairement `xfail(strict=True)` : il documente les captures `4a_*` du job d'inférence sur le cluster. Il ne rend pas la suite rouge ; le jour où elles existent, pytest signale un **XPASS** et il faut alors retirer le marqueur. Le contrat SQL `init_livrable4.sql` est désormais livré et testé normalement.
+
+**CI :** `.github/workflows/tests.yml` lance les tests rapides à chaque *push* / *pull request* ; les tests d'intégration PySpark sont exécutables à la demande (*workflow_dispatch*, Java 17).
