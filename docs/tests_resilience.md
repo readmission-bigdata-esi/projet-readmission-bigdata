@@ -144,3 +144,17 @@ SELECT
     COUNT(DISTINCT encounter_id) AS sejours_distincts,
     COUNT(*) - COUNT(DISTINCT encounter_id) AS doublons
 FROM predictions;
+
+
+
+### Résultats obtenus
+
+La chaîne Kafka → Spark Structured Streaming → PostgreSQL a été testée avec 400 événements.
+
+- Arrêt puis relance de l'inférence : les événements conservés dans Kafka ont été traités après la reprise grâce au checkpoint HDFS.
+- Arrêt d'un DataNode : l'inférence a continué grâce à la réplication HDFS.
+- Arrêt puis redémarrage de PostgreSQL : le micro-lot a été repris sans créer de doublon.
+
+Vérification finale : `400` lignes, `400` séjours distincts et `0` doublon dans `predictions`.
+
+La répartition obtenue est de 83 % de risque faible, 14,25 % de risque moyen et 2,75 % de risque élevé.
