@@ -16,7 +16,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 5. [Livrable 1 — Cluster et couche d'ingestion](#5-livrable-1--cluster-et-couche-dingestion)
 6. [Livrable 2 — Analyse batch](#6-livrable-2--analyse-batch)
 7. [Livrable 3 — Pipeline ML](#7-livrable-3--pipeline-ml)
-8. [Livrable 4 — en cours](#8-livrable-4--en-cours)
+8. [Livrable 4 — Inférence en temps réel et analyse prescriptive](#8-livrable-4--inférence-en-temps-réel-et-analyse-prescriptive)
 9. [Documentation](#9-documentation)
 10. [Organisation du dépôt](#10-organisation-du-dépôt)
 11. [Équipe et contributions](#11-équipe-et-contributions)
@@ -42,7 +42,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 | **1** | Cluster Docker, figure d'architecture, couche d'ingestion Kafka → HDFS | ✅ terminé | [§ 5](#5-livrable-1--cluster-et-couche-dingestion) |
 | **2** | Kafka → Spark → HDFS → analyse batch (préparation des données, indicateurs Spark SQL, export PostgreSQL) | ✅ terminé | [§ 6](#6-livrable-2--analyse-batch) |
 | **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés (5 dans le notebook de comparaison), tuning du Random Forest, modèle versionné | ✅ terminé | [§ 7](#7-livrable-3--pipeline-ml) |
-| **4** | Modèle v2 (validation croisée par patient, niveaux de risque) + inférence Kafka → modèle → PostgreSQL | **en cours** — code présent, à exécuter sur le cluster | [§ 8](#8-livrable-4--en-cours) |
+| **4** | Modèle v2, inférence temps réel → PostgreSQL → tableau de bord | 🟡 en cours — parties A/B/C/D livrées, à exécuter sur le cluster | [§ 8](#8-livrable-4--inférence-en-temps-réel-et-analyse-prescriptive) |
 
 ---
 
@@ -716,34 +716,66 @@ Les notebooks tournent sur le cluster (JupyterLab, profil `notebook`) :
 powershell -ExecutionPolicy Bypass -File scripts\lancer_notebook.ps1   # puis http://localhost:8888
 ```
 
-## 8. Livrable 4 — en cours
+## 8. Livrable 4 — Inférence en temps réel et analyse prescriptive
 
-**Attendu :** inférence en temps réel sur les nouveaux événements Kafka, restitution dans PostgreSQL et tableau de bord (bonus). **État : partiel** — le modèle v2 et le job d'inférence sont dans le dépôt, mais la chaîne complète n'a pas encore été exécutée sur le cluster Docker.
+**Objectif.** Chaque sortie d'hôpital publiée dans Kafka reçoit en temps réel une probabilité de réadmission à moins de 30 jours, un niveau de risque et une action. Le projet couvre ainsi les quatre types d'analyse : descriptive (L2), diagnostique (analyse des erreurs), prédictive (L3) et **prescriptive** (L4).
 
-### 8.1 Ce qui est déjà livré
+```
+producer → Kafka → inference_streaming.py (modèle pointé par LATEST)
+         → predictions_lot → trigger → predictions → Grafana
+```
 
-| Pièce | Fichier | Détail |
+| Partie | Contenu | Référence |
 |---|---|---|
-| Modèle v2 | `batch/ml_comparaison.py`, `batch/ml_tuning_rf.py`, `batch/ml_modele_final.py` | `CrossValidator` 3 plis par patient, seuil choisi sur la validation, niveaux de risque et actions dans `metadata.json` — voir [docs/livrable4_modele_v2.md](docs/livrable4_modele_v2.md) |
-| Inférence streaming | `streaming/inference_streaming.py`, `streaming/evenements.py` | Kafka → `PipelineModel` chargé depuis `LATEST` → `p1`, `prediction`, `niveau_risque`, `action_recommandee` → JDBC `predictions_lot`, checkpoint HDFS, trigger 20 s |
-| Scripts | `scripts/start_inference.ps1` / `.sh`, `scripts/stop_inference.ps1` | attente du safe mode, contrôle du modèle et des tables, arrêt propre (SIGTERM) |
-| Tests | `tests/` | contrat d'inférence, schéma, découpage et intégration PySpark — voir [§ 12](#12-tests-automatisés) |
+| A | Job d'inférence Spark, scripts et tests | [docs/livrable4_inference.md](docs/livrable4_inference.md), [tests/README.md](tests/README.md) |
+| B | Tables, trigger et vues PostgreSQL | [init_livrable4.sql](infra/postgres/init_livrable4.sql), [queries_livrable4.sql](infra/postgres/queries_livrable4.sql) |
+| C | Tableau de bord Grafana | [dashboard_predictions.json](infra/grafana/dashboard_predictions.json) |
+| D | Modèle v2 et niveaux de risque | [docs/livrable4_modele_v2.md](docs/livrable4_modele_v2.md) |
 
-Le job relit `LATEST` à chaque micro-lot : le passage de `v1` à `v2` se fait sans redémarrage. La colonne `readmitted` est renommée `readmitted_reel` et n'est **jamais** soumise au modèle ; les seuils et actions sont lus dans `metadata.json` (avec des valeurs par défaut pour `v1`).
+Le job relit `LATEST` à chaque micro-lot : le passage de `v1` à `v2` se fait sans redémarrage. La colonne `readmitted` est renommée `readmitted_reel` et n'est **jamais** soumise au modèle ; les seuils et actions sont lus dans `metadata.json` (valeurs par défaut pour `v1`).
 
-> **État des tests :** les tests décrits dans [docs/livrable4_inference.md](docs/livrable4_inference.md) ont été exécutés en local (source fichiers à la place de Kafka), pas encore sur le cluster.
+### 8.1 Lancement
 
-### 8.2 Tâches restantes — Zaid (partie A)
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\demo_livrable4.ps1
+powershell -ExecutionPolicy Bypass -File scripts\start_inference.ps1
+docker compose --profile monitoring up -d grafana
+docker compose --profile ingestion run --rm -e MAX_EVENTS=1000 -e START_ROW=50000 -e EVENTS_PER_SECOND=5 producer
+```
 
-- [x] Écrire le job d'inférence, les scripts de lancement et la documentation du contrat.
-- [x] Ajouter les tests automatisés qui verrouillent le contrat d'inférence (§ 12).
-- [ ] **Dépendance bloquante :** récupérer `infra/postgres/init_livrable4.sql` (partie B d'Ines : tables `predictions_lot` / `predictions` et trigger de déduplication). Sans ce fichier, `scripts/start_inference.ps1` refuse de démarrer.
-- [ ] Lancer `scripts/start_inference.ps1` sur le cluster (PostgreSQL démarré, archivage en parallèle) et conserver le journal `/tmp/inference.log`.
-- [ ] Jouer le test « 1 000 événements ⇒ 1 000 lignes » de [docs/livrable4_inference.md](docs/livrable4_inference.md) : 0 doublon, `predictions_lot` vidé par le trigger, cohérence `prediction = (p1 >= seuil)`.
+Tableau de bord : http://localhost:3000 (admin / admin), « Réadmissions — suivi en temps réel ». Journal du job : `docker exec spark-master tail -f /tmp/inference.log`.
+
+### 8.2 Niveaux de risque
+
+| Niveau | Règle sur `p1` (v2) | Action recommandée | Réadmis réels (test) |
+|---|---|---|---|
+| faible | p1 < 0,5014 | Suivi standard | 7,9 % |
+| moyen | 0,5014 ≤ p1 < 0,5723 | Appel de suivi dans les 30 jours | 16,0 % |
+| élevé | p1 ≥ 0,5723 (10 % les plus à risque) | Appel de suivi sous 7 jours + consultation de contrôle | 25,0 % |
+
+> Le HDFS de test contient encore `LATEST = v1` (seuil 0,4746, `seuil_eleve` provisoire 0,60) : les seuils ci-dessus s'appliquent dès que `LATEST` pointera vers `v2` après réentraînement.
+
+### 8.3 Résultats de l'exécution sur le cluster
+
+| Mesure | Valeur |
+|---|---|
+| Nombre de prédictions | à compléter |
+| Latence moyenne | à compléter |
+| Doublons (`count(*) - count(DISTINCT encounter_id)`) | à compléter |
+| Précision / rappel / F1 en direct | à compléter |
+
+La résilience du livrable 4 est décrite dans [docs/tests_resilience.md](docs/tests_resilience.md).
+
+### 8.4 Tâches restantes — Zaid (partie A)
+
+- [x] Job d'inférence, scripts et documentation du contrat.
+- [x] Contrat PostgreSQL (partie B d'Ines) et tableau de bord (partie C de Marya) intégrés.
+- [x] Tests automatisés verrouillant le contrat d'inférence (§ 12).
+- [ ] Exécuter la chaîne complète sur le cluster avec `LATEST = v1` et joindre le journal.
+- [ ] Jouer le test « 1 000 événements ⇒ 1 000 lignes » : 0 doublon, `predictions_lot` vide, cohérence `prediction = p1 >= seuil`.
 - [ ] Faire les captures `docs/captures/4a_spark_ui_inference.png`, `4a_console_microlots.png` et `4a_niveaux_postgres.png`.
-- [ ] Corriger `docs/livrable4_inference.md` : le seuil `0,475` de `v1` y est encore cité alors que `LATEST` pointe désormais vers `v2` (`0,5014`).
-- [ ] Exécuter `python -m pytest -m "not integration"` puis `python -m pytest` (avec PySpark local) et joindre le résultat.
-- [ ] Ajouter le dashboard PostgreSQL des prédictions (bonus) dans `infra/grafana/`.
+- [ ] Mettre à jour [docs/livrable4_inference.md](docs/livrable4_inference.md) avec les résultats réels (et le seuil exact de `metadata.json`).
+- [ ] Exécuter `python -m pytest -m "not integration"` puis `python -m pytest` (PySpark local).
 
 ---
 
@@ -779,7 +811,7 @@ Le job relit `LATEST` à chaque micro-lot : le passage de `v1` à `v2` se fait s
 ├── ingestion/                # producteur Kafka, schéma des événements, consumer de la DLQ
 ├── streaming/                # jobs Structured Streaming (archivage ; inférence au L4)
 ├── batch/                    # analyse batch : préparation, indicateurs, export PostgreSQL (L2) ; ML (L3)
-├── dashboard/                # tableau de bord (L4, bonus)
+├── dashboard/                # dashboard Grafana du L4 : voir infra/grafana/dashboard_predictions.json
 ├── notebooks/                # notebooks ML : comparaison des 5 algorithmes, analyse de l'horizon (JupyterLab)
 ├── scripts/                  # téléchargement, démos L1 / L2, vérification, healthcheck
 ├── tests/                    # tests automatisés : contrats, schéma, docs, intégration PySpark
@@ -791,14 +823,14 @@ Le job relit `LATEST` à chaque micro-lot : le passage de `v1` à `v2` se fait s
 
 ## 11. Équipe et contributions
 
-| Étudiant | Livrable 1 | Livrable 2 | Livrable 3 | Livrable 4 (en cours) |
+| Étudiant | Livrable 1 | Livrable 2 | Livrable 3 | Livrable 4 |
 |---|---|---|---|---|
 | BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique | Modèle v2 (`CrossValidator` par patient, niveaux de risque), notebooks de comparaison, image Jupyter ; intégration des PR |
-| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs | Job d'inférence et scripts (PR #17), contrat `init_livrable4.sql`, tests `tests/`, healthcheck, CI et mise à jour des § 8 / § 12 |
-| ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final `v1` versionné, test d'inférence sur événements bruts, clôture du livrable | — (aucune contribution enregistrée à ce jour) |
-| KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest, script de démo du livrable 3 | Partie B initialement prévue (`init_livrable4.sql`) : finalisée dans le cadre des tâches du § 8.2 |
+| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs | Job d'inférence et scripts, tests `tests/`, healthcheck, CI, documentation des § 8 / § 12 |
+| ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final `v1` versionné, test d'inférence sur événements bruts, clôture du livrable | Dashboard Grafana des prédictions, figure d'architecture, documentation du L4 |
+| KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest, script de démo du livrable 3 | Tables, trigger et vues PostgreSQL du L4, démo et protocole de résilience |
 
-*Répartition des commits (hors fusions) : Aymen 43, Zaid 20, Ines 17, Marya 8.*
+*Répartition des commits (hors fusions) : Aymen 43, Zaid 21, Ines 20, Marya 8.*
 
 ---
 

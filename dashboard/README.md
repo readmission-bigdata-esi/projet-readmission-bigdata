@@ -1,1 +1,1 @@
-Dossier réservé aux livrables suivants (voir README racine).
+Le tableau de bord du livrable 4 est réalisé avec **Grafana** (déjà présent dans le cluster, actualisation automatique toutes les 10 s). Sa définition est provisionnée depuis `infra/grafana/dashboard_predictions.json` et il est accessible sur http://localhost:3000 (profil `monitoring`).

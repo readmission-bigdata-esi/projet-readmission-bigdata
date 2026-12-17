@@ -22,7 +22,7 @@ def test_readme_reflete_l_avancement_reel():
     texte = source("README.md")
     assert "à venir" not in texte                       # L4 n'est plus annoncé comme futur
     assert "Livrable 3 (en cours)" not in texte         # L3 est terminé
-    assert "## 8. Livrable 4 — en cours" in texte
+    assert "## 8. Livrable 4 — Inférence en temps réel et analyse prescriptive" in texte
     assert "## 12. Tests automatisés" in texte
     assert "Tâches restantes — Zaid" in texte
 
