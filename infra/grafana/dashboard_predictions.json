@@ -2,10 +2,10 @@
   "uid": "readmission-predictions",
   "title": "Réadmissions — suivi en temps réel",
   "schemaVersion": 39,
-  "version": 1,
+  "version": 2,
   "refresh": "10s",
   "time": {
-    "from": "now-6h",
+    "from": "now-30m",
     "to": "now"
   },
   "panels": [
@@ -25,7 +25,7 @@
       },
       "options": {
         "mode": "markdown",
-        "content": "Chaque sortie d’hôpital publiée dans Kafka est notée en temps réel par le Random Forest (**modèle v2**). Les patients à **risque élevé** sont listés avec l’action recommandée."
+        "content": "Chaque sortie d’hôpital publiée dans Kafka est notée en temps réel par le Random Forest. Les patients à **risque élevé** sont listés avec l’action recommandée. En bas, on vérifie le modèle avec la vraie réadmission du dataset."
       }
     },
     {
@@ -35,7 +35,7 @@
       "gridPos": {
         "x": 0,
         "y": 3,
-        "w": 6,
+        "w": 5,
         "h": 4
       },
       "fieldConfig": {
@@ -79,9 +79,9 @@
       "title": "① Risque élevé (%)",
       "type": "stat",
       "gridPos": {
-        "x": 6,
+        "x": 5,
         "y": 3,
-        "w": 6,
+        "w": 5,
         "h": 4
       },
       "fieldConfig": {
@@ -126,9 +126,9 @@
       "title": "① Latence moyenne",
       "type": "stat",
       "gridPos": {
-        "x": 12,
+        "x": 10,
         "y": 3,
-        "w": 6,
+        "w": 5,
         "h": 4
       },
       "fieldConfig": {
@@ -173,9 +173,9 @@
       "title": "① Prédictions / dernière minute",
       "type": "stat",
       "gridPos": {
-        "x": 18,
+        "x": 15,
         "y": 3,
-        "w": 6,
+        "w": 4,
         "h": 4
       },
       "fieldConfig": {
@@ -211,6 +211,55 @@
           "rawQuery": true,
           "format": "table",
           "rawSql": "SELECT COUNT(*) AS \"Dernière minute\" FROM predictions WHERE horodatage_prediction >= now() - interval '1 minute';"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "① Modèle utilisé",
+      "type": "stat",
+      "gridPos": {
+        "x": 19,
+        "y": 3,
+        "w": 5,
+        "h": 4
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value",
+        "colorMode": "value"
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "postgres-indicators"
+      },
+      "description": "Version lue dans /models/readmission/LATEST par le job d’inférence.",
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "postgres-indicators"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT version_modele AS \"Modèle\" FROM predictions ORDER BY horodatage_prediction DESC LIMIT 1;"
         }
       ]
     },
@@ -260,7 +309,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "eleve"
+              "options": "élevé"
             },
             "properties": [
               {
@@ -280,7 +329,7 @@
             "lastNotNull"
           ],
           "fields": "",
-          "values": true
+          "values": false
         },
         "legend": {
           "displayMode": "table",
@@ -309,7 +358,7 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT niveau_risque, nombre_predictions FROM v_niveaux;"
+          "rawSql": "SELECT COUNT(*) FILTER (WHERE niveau_risque = 'faible') AS \"faible\",\n       COUNT(*) FILTER (WHERE niveau_risque = 'moyen')  AS \"moyen\",\n       COUNT(*) FILTER (WHERE niveau_risque = 'eleve')  AS \"élevé\"\nFROM predictions;"
         }
       ]
     },
@@ -361,6 +410,78 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Séjour"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Patient"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 95
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Risque (p1)"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Niveau"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 80
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Action recommandée"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 330
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Âge"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 70
+              }
+            ]
           }
         ]
       },
@@ -385,76 +506,60 @@
     },
     {
       "id": 8,
-      "title": "④ Prédictions par minute",
-      "type": "timeseries",
+      "title": "④ Les niveaux sont-ils fiables ? Taux réel de réadmission < 30 j",
+      "type": "barchart",
       "gridPos": {
         "x": 0,
         "y": 19,
-        "w": 16,
-        "h": 8
+        "w": 8,
+        "h": 9
       },
+      "description": "Part des patients de chaque niveau réellement réadmis en moins de 30 jours (vérité du dataset). Moyenne du dataset : 11 %.",
       "fieldConfig": {
         "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
           "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "#73BF69",
+                "value": null
+              },
+              {
+                "color": "#FF9830",
+                "value": 12
+              },
+              {
+                "color": "#F2495C",
+                "value": 20
+              }
+            ]
           },
           "custom": {
-            "fillOpacity": 15,
-            "lineWidth": 2,
-            "showPoints": "auto"
+            "fillOpacity": 85,
+            "lineWidth": 0
           }
         },
         "overrides": []
       },
-      "options": {},
-      "datasource": {
-        "type": "postgres",
-        "uid": "postgres-indicators"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "postgres",
-            "uid": "postgres-indicators"
-          },
-          "editorMode": "code",
-          "rawQuery": true,
-          "format": "time_series",
-          "rawSql": "SELECT $__timeGroupAlias(horodatage_prediction, '1m'), COUNT(*) AS \"Prédictions\" FROM predictions WHERE $__timeFilter(horodatage_prediction) GROUP BY 1 ORDER BY 1;"
-        }
-      ]
-    },
-    {
-      "id": 9,
-      "title": "⑤ Le modèle a-t-il raison ? (en direct)",
-      "type": "stat",
-      "gridPos": {
-        "x": 16,
-        "y": 19,
-        "w": 8,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "blue"
-          },
-          "min": 0,
-          "max": 1,
-          "decimals": 2
-        },
-        "overrides": []
-      },
       "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "/.*/",
-          "values": false
+        "xField": "Niveau",
+        "colorByField": "Réadmis < 30 j",
+        "orientation": "vertical",
+        "showValue": "always",
+        "legend": {
+          "showLegend": false,
+          "displayMode": "list",
+          "placement": "bottom"
+        },
+        "barWidth": 0.6,
+        "tooltip": {
+          "mode": "single"
         }
       },
       "datasource": {
@@ -471,10 +576,214 @@
           "editorMode": "code",
           "rawQuery": true,
           "format": "table",
-          "rawSql": "SELECT precision AS \"Précision\", rappel AS \"Rappel\", f1 AS \"F1\" FROM v_performance_direct;"
+          "rawSql": "SELECT CASE niveau_risque WHEN 'eleve' THEN 'élevé' ELSE niveau_risque END AS \"Niveau\",\n       ROUND(100.0 * COUNT(*) FILTER (WHERE readmitted_reel = '<30') / NULLIF(COUNT(*), 0), 1) AS \"Réadmis < 30 j\"\nFROM predictions\nWHERE readmitted_reel IS NOT NULL\nGROUP BY niveau_risque\nORDER BY CASE niveau_risque WHEN 'faible' THEN 1 WHEN 'moyen' THEN 2 ELSE 3 END;"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "title": "⑤ Matrice de confusion (en direct)",
+      "type": "table",
+      "gridPos": {
+        "x": 8,
+        "y": 19,
+        "w": 8,
+        "h": 9
+      },
+      "description": "Réel = vraie réadmission < 30 j du dataset. VP : réadmis bien signalé · FN : réadmis manqué · FP : alerte inutile · VN : non réadmis bien laissé.",
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "center",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "minWidth": 80
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Réel"
+            },
+            "properties": [
+              {
+                "id": "custom.align",
+                "value": "left"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Prédit oui"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^V.*",
+                      "result": {
+                        "color": "#73BF69",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^F.*",
+                      "result": {
+                        "color": "#F2495C",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Prédit non"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "color-text"
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^V.*",
+                      "result": {
+                        "color": "#73BF69",
+                        "index": 0
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^F.*",
+                      "result": {
+                        "color": "#F2495C",
+                        "index": 1
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "lg"
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "postgres-indicators"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "postgres-indicators"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "WITH m AS (\n  SELECT COUNT(*) FILTER (WHERE prediction = 1 AND readmitted_reel = '<30')  AS vp,\n         COUNT(*) FILTER (WHERE prediction = 1 AND readmitted_reel <> '<30') AS fp,\n         COUNT(*) FILTER (WHERE prediction = 0 AND readmitted_reel = '<30')  AS fn,\n         COUNT(*) FILTER (WHERE prediction = 0 AND readmitted_reel <> '<30') AS vn\n  FROM predictions WHERE readmitted_reel IS NOT NULL)\nSELECT 'Réadmis' AS \"Réel\", 'VP = ' || vp AS \"Prédit oui\", 'FN = ' || fn AS \"Prédit non\" FROM m\nUNION ALL\nSELECT 'Non réadmis', 'FP = ' || fp, 'VN = ' || vn FROM m;"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "⑥ Le modèle a-t-il raison ? (en direct)",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 19,
+        "w": 8,
+        "h": 9
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "min": 0,
+          "max": 1,
+          "decimals": 2
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Exactitude « toujours non »"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "text"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/.*/",
+          "values": false
+        },
+        "textMode": "value_and_name",
+        "orientation": "horizontal",
+        "colorMode": "value"
+      },
+      "datasource": {
+        "type": "postgres",
+        "uid": "postgres-indicators"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "postgres",
+            "uid": "postgres-indicators"
+          },
+          "editorMode": "code",
+          "rawQuery": true,
+          "format": "table",
+          "rawSql": "SELECT exactitude AS \"Exactitude\", precision AS \"Précision\", rappel AS \"Rappel\", f1 AS \"F1\",\n       exactitude_toujours_non AS \"Exactitude « toujours non »\"\nFROM v_performance_direct;"
         }
       ],
-      "description": "Comparé à la vraie réadmission du dataset."
+      "description": "Exactitude = (VP + VN) / total · Précision = VP / (VP + FP) · Rappel = VP / (VP + FN). « Toujours non » = exactitude d’un modèle qui ne signale personne : elle est plus haute mais ne détecte aucun réadmis."
     }
   ]
 }
