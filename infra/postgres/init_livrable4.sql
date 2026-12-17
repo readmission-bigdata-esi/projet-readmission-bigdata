@@ -1,83 +1,175 @@
--- =====================================================================
--- Livrable 4 — contrat PostgreSQL de l'inférence temps réel
--- =====================================================================
--- Tables de réception des prédictions écrites par streaming/inference_streaming.py
--- (COLONNES_SORTIE) et recopie dans `predictions` sans doublon.
---
--- Application (une seule fois) :
---   docker exec -i postgres sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB' \
---     < infra/postgres/init_livrable4.sql
---
--- `predictions_lot` est une table de transit : le trigger BEFORE renvoie NULL,
--- donc aucune ligne n'y reste stockée. `predictions` est la table finale,
--- clée sur encounter_id : un micro-lot rejoué après reprise sur checkpoint
--- ne crée pas de doublon.
--- =====================================================================
+-- Livrable 4 : stockage des prédictions temps réel
 
-BEGIN;
-
--- ---------------------------------------------------------------- table de transit
-CREATE TABLE IF NOT EXISTS predictions_lot (
-    encounter_id         bigint       NOT NULL,
-    patient_nbr          bigint       NOT NULL,
-    p1                   double precision NOT NULL,
-    prediction           smallint     NOT NULL CHECK (prediction IN (0, 1)),
-    niveau_risque        text         NOT NULL CHECK (niveau_risque IN ('faible', 'moyen', 'eleve')),
-    action_recommandee   text,
-    version_modele       text         NOT NULL,
-    age                  text,
-    time_in_hospital     integer,
-    number_inpatient     integer,
-    readmitted_reel      text,
-    horodatage_kafka     timestamp,
-    horodatage_prediction timestamp   NOT NULL DEFAULT now()
-);
-
-COMMENT ON TABLE predictions_lot IS
-    'Livrable 4 — transit JDBC des micro-lots (vidée par le trigger BEFORE).';
-
--- ---------------------------------------------------------------- table finale
--- LIKE ... INCLUDING ALL reprend les colonnes, types, défauts et contraintes.
 CREATE TABLE IF NOT EXISTS predictions (
-    LIKE predictions_lot INCLUDING ALL
+    encounter_id          BIGINT PRIMARY KEY,
+    patient_nbr           BIGINT NOT NULL,
+    p1                    DOUBLE PRECISION NOT NULL,
+    prediction            SMALLINT NOT NULL,
+    niveau_risque         TEXT NOT NULL
+        CHECK (niveau_risque IN ('faible', 'moyen', 'eleve')),
+    action_recommandee    TEXT NOT NULL,
+    version_modele        TEXT NOT NULL,
+    age                   TEXT,
+    time_in_hospital      INT,
+    number_inpatient      INT,
+    readmitted_reel       TEXT,
+    horodatage_kafka      TIMESTAMP NOT NULL,
+    horodatage_prediction TIMESTAMP NOT NULL DEFAULT now()
 );
 
--- Clé de déduplication : un séjour = une ligne, même si le lot est rejoué.
-CREATE UNIQUE INDEX IF NOT EXISTS predictions_encounter_id_key
-    ON predictions (encounter_id);
+-- Spark écrit ici ; le trigger transfère ensuite vers predictions.
+CREATE TABLE IF NOT EXISTS predictions_lot (
+    encounter_id          BIGINT,
+    patient_nbr           BIGINT NOT NULL,
+    p1                    DOUBLE PRECISION NOT NULL,
+    prediction            SMALLINT NOT NULL,
+    niveau_risque         TEXT NOT NULL,
+    action_recommandee    TEXT NOT NULL,
+    version_modele        TEXT NOT NULL,
+    age                   TEXT,
+    time_in_hospital      INT,
+    number_inpatient      INT,
+    readmitted_reel       TEXT,
+    horodatage_kafka      TIMESTAMP NOT NULL,
+    horodatage_prediction TIMESTAMP NOT NULL DEFAULT now()
+);
 
-COMMENT ON TABLE predictions IS
-    'Livrable 4 — prédictions finales, une ligne par encounter_id.';
-
--- ---------------------------------------------------------------- trigger de recopie
--- BEFORE INSERT + RETURN NULL : la ligne n'est jamais insérée dans predictions_lot,
--- elle est directement déversée dans predictions. ON CONFLICT rend l'écriture idempotente.
-CREATE OR REPLACE FUNCTION copier_prediction() RETURNS trigger
-LANGUAGE plpgsql AS $$
+-- Fonction appelée à chaque insertion dans predictions_lot.
+CREATE OR REPLACE FUNCTION transferer_prediction_lot()
+RETURNS TRIGGER AS $$
 BEGIN
     INSERT INTO predictions (
-        encounter_id, patient_nbr, p1, prediction, niveau_risque, action_recommandee,
-        version_modele, age, time_in_hospital, number_inpatient, readmitted_reel,
-        horodatage_kafka, horodatage_prediction
-    ) VALUES (
-        NEW.encounter_id, NEW.patient_nbr, NEW.p1, NEW.prediction, NEW.niveau_risque,
-        NEW.action_recommandee, NEW.version_modele, NEW.age, NEW.time_in_hospital,
-        NEW.number_inpatient, NEW.readmitted_reel, NEW.horodatage_kafka,
+        encounter_id,
+        patient_nbr,
+        p1,
+        prediction,
+        niveau_risque,
+        action_recommandee,
+        version_modele,
+        age,
+        time_in_hospital,
+        number_inpatient,
+        readmitted_reel,
+        horodatage_kafka,
+        horodatage_prediction
+    )
+    VALUES (
+        NEW.encounter_id,
+        NEW.patient_nbr,
+        NEW.p1,
+        NEW.prediction,
+        NEW.niveau_risque,
+        NEW.action_recommandee,
+        NEW.version_modele,
+        NEW.age,
+        NEW.time_in_hospital,
+        NEW.number_inpatient,
+        NEW.readmitted_reel,
+        NEW.horodatage_kafka,
         NEW.horodatage_prediction
     )
     ON CONFLICT (encounter_id) DO NOTHING;
-    RETURN NULL;  -- aucune ligne conservée dans la table de transit
+
+    -- La ligne ne reste pas dans predictions_lot.
+    RETURN NULL;
 END;
-$$;
+$$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS predictions_lot_deverser ON predictions_lot;
-CREATE TRIGGER predictions_lot_deverser
-    BEFORE INSERT ON predictions_lot
-    FOR EACH ROW EXECUTE FUNCTION copier_prediction();
+DROP TRIGGER IF EXISTS trigger_predictions_lot ON predictions_lot;
 
--- ---------------------------------------------------------------- contrôles rapides
--- SELECT count(*) AS lignes, count(DISTINCT encounter_id) AS sejours FROM predictions;
--- SELECT count(*) FROM predictions_lot;  -- doit rester à 0
--- SELECT count(*), niveau_risque FROM predictions GROUP BY niveau_risque;
+CREATE TRIGGER trigger_predictions_lot
+BEFORE INSERT ON predictions_lot
+FOR EACH ROW
+EXECUTE FUNCTION transferer_prediction_lot();
 
-COMMIT;
+-- Pour le dashboard : nombre et pourcentage par niveau de risque.
+CREATE OR REPLACE VIEW v_niveaux AS
+SELECT
+    niveau_risque,
+    COUNT(*) AS nombre_predictions,
+    ROUND(
+        100.0 * COUNT(*) / NULLIF(SUM(COUNT(*)) OVER (), 0),
+        2
+    ) AS part_pourcent
+FROM predictions
+GROUP BY niveau_risque
+ORDER BY CASE niveau_risque
+    WHEN 'eleve' THEN 1
+    WHEN 'moyen' THEN 2
+    WHEN 'faible' THEN 3
+END;
+
+-- Patients à risque élevé des dernières 24 heures.
+CREATE OR REPLACE VIEW v_patients_a_suivre AS
+SELECT
+    encounter_id,
+    patient_nbr,
+    ROUND(p1::numeric, 3) AS probabilite_relecture,
+    niveau_risque,
+    action_recommandee,
+    age,
+    time_in_hospital,
+    number_inpatient,
+    horodatage_prediction
+FROM predictions
+WHERE niveau_risque = 'eleve'
+  AND horodatage_prediction >= NOW() - INTERVAL '24 hours'
+ORDER BY p1 DESC;
+
+-- Débit de prédictions par minute.
+CREATE OR REPLACE VIEW v_debit_minute AS
+SELECT
+    date_trunc('minute', horodatage_prediction) AS minute,
+    COUNT(*) AS nb_predictions
+FROM predictions
+GROUP BY date_trunc('minute', horodatage_prediction)
+ORDER BY minute;
+
+-- Latence entre Kafka et l'obtention de la prédiction.
+CREATE OR REPLACE VIEW v_latence AS
+SELECT
+    ROUND(
+        AVG(EXTRACT(EPOCH FROM horodatage_prediction - horodatage_kafka))::numeric,
+        3
+    ) AS latence_moyenne_secondes,
+    ROUND(
+        MAX(EXTRACT(EPOCH FROM horodatage_prediction - horodatage_kafka))::numeric,
+        3
+    ) AS latence_max_secondes
+FROM predictions;
+
+-- Qualité du modèle calculée sur les événements dont on connaît déjà la vérité.
+CREATE OR REPLACE VIEW v_performance_direct AS
+WITH mesures AS (
+    SELECT
+        COUNT(*) FILTER (
+            WHERE prediction = 1 AND readmitted_reel = '<30'
+        ) AS vrais_positifs,
+
+        COUNT(*) FILTER (
+            WHERE prediction = 1 AND readmitted_reel <> '<30'
+        ) AS faux_positifs,
+
+        COUNT(*) FILTER (
+            WHERE prediction = 0 AND readmitted_reel = '<30'
+        ) AS faux_negatifs
+    FROM predictions
+    WHERE readmitted_reel IS NOT NULL
+)
+SELECT
+    ROUND(
+        vrais_positifs::numeric / NULLIF(vrais_positifs + faux_positifs, 0),
+        3
+    ) AS precision,
+
+    ROUND(
+        vrais_positifs::numeric / NULLIF(vrais_positifs + faux_negatifs, 0),
+        3
+    ) AS rappel,
+
+    ROUND(
+        2.0 * vrais_positifs /
+        NULLIF(2.0 * vrais_positifs + faux_positifs + faux_negatifs, 0),
+        3
+    ) AS f1
+FROM mesures;
