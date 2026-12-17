@@ -42,7 +42,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 | **1** | Cluster Docker, figure d'architecture, couche d'ingestion Kafka → HDFS | ✅ terminé | [§ 5](#5-livrable-1--cluster-et-couche-dingestion) |
 | **2** | Kafka → Spark → HDFS → analyse batch (préparation des données, indicateurs Spark SQL, export PostgreSQL) | ✅ terminé | [§ 6](#6-livrable-2--analyse-batch) |
 | **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés (5 dans le notebook de comparaison), tuning du Random Forest, modèle versionné | ✅ terminé | [§ 7](#7-livrable-3--pipeline-ml) |
-| **4** | Modèle v2, inférence temps réel → PostgreSQL → tableau de bord | 🟡 en cours — parties A/B/C/D livrées, à exécuter sur le cluster | [§ 8](#8-livrable-4--inférence-en-temps-réel-et-analyse-prescriptive) |
+| **4** | Modèle v2, inférence temps réel → PostgreSQL → tableau de bord Grafana | ✅ terminé | [§ 8](#8-livrable-4--inférence-en-temps-réel-et-analyse-prescriptive) |
 
 ---
 
@@ -756,16 +756,32 @@ Tableau de bord : http://localhost:3000 (admin / admin), « Réadmissions — su
 
 ### 8.3 Résultats de l'exécution sur le cluster
 
-#### Exécution finale avec le modèle `v2`
+#### Exécution finale avec le modèle `v2` (17/12/2026)
+
+`scripts\demo_livrable4.ps1` : 1 000 sorties d'hôpital (lignes 50 000 à 50 999 du CSV) publiées à 5 événements / s pendant que l'archivage et l'inférence tournent en même temps (1 executor chacun).
 
 | Mesure | Valeur |
 |---|---|
-| Événements publiés | à compléter |
-| Prédictions stockées / séjours distincts / doublons | à compléter |
-| Version du modèle (`version_modele`) | à compléter |
-| Répartition des niveaux (faible / moyen / élevé) | à compléter |
-| Latence moyenne Kafka → PostgreSQL | à compléter |
-| Précision / rappel / F1 en direct | à compléter |
+| Modèle chargé par le job | **`v2`** (`seuil_moyen` = 0,5014, `seuil_eleve` = 0,5723) |
+| Prédictions stockées / séjours distincts / doublons | **1 000 / 1 000 / 0** |
+| Répartition des niveaux | faible 686 (68,6 %) · moyen 196 (19,6 %) · **élevé 118 (11,8 %)** |
+| Latence moyenne Kafka → PostgreSQL | **14,6 s** (micro-lots de 20 s) |
+| Précision / rappel / F1 en direct | **0,19 / 0,54 / 0,29** |
+
+Lecture :
+- **11,8 % de séjours « élevé »** : proche des 10 % attendus, puisque `seuil_eleve` est le quantile 90 % des probabilités de la validation.
+- **Précision, rappel et F1 en direct ≈ ceux du test** du modèle `v2` (0,190 / 0,539 / 0,281) : le modèle se comporte en flux comme sur le jeu de test. Ces mesures restent indicatives : les lignes rejouées sont des séjours historiques, dont certains patients faisaient partie de l'entraînement.
+- **Latence ≈ 15 s** : elle vient surtout de l'attente du micro-lot suivant (trigger de 20 s), pas du calcul.
+
+#### Captures
+
+| ![](docs/captures/40_l4_dashboard_vue_generale.png) | ![](docs/captures/41_l4_patients_a_suivre.png) |
+|---|---|
+| **L4 · Dashboard Grafana** : chiffres clés, répartition des niveaux, patients à suivre, débit et performance en direct. | **L4 · Patients à suivre** : séjours à risque élevé, triés par probabilité, avec l'action recommandée. |
+| ![](docs/captures/42_l4_dashboard_live.png) | ![](docs/captures/4a_spark_ui_inference.png) |
+| **L4 · Flux actif** : prédictions par minute pendant la publication des 1 000 événements. | **L4 · Spark** : l'archivage et l'inférence tournent en même temps, 1 executor chacun. |
+| ![](docs/captures/4a_hdfs_modeles_v2.png) | ![](docs/captures/4a_checkpoint_inference.png) |
+| **L4 · HDFS** : modèles `v1` et `v2`, `LATEST` pointe vers `v2`. | **L4 · Checkpoint** de l'inférence dans HDFS (reprise sans perte ni doublon). |
 
 #### Validation de la chaîne (17/12/2026, modèle `v1`)
 
