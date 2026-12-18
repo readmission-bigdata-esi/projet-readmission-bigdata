@@ -14,7 +14,17 @@ if ($Arreter) {
     return
 }
 
-Write-Host "`n=== 1. Démarrage d'Airflow (1 à 2 minutes au premier lancement) ===" -ForegroundColor Cyan
+docker info *> $null
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Docker ne répond pas : lancer Docker Desktop, attendre « Engine running », puis relancer ce script." -ForegroundColor Yellow
+    return
+}
+
+Write-Host "`n=== 1. Services utilisés par le DAG : HDFS, Spark, PostgreSQL ===" -ForegroundColor Cyan
+docker compose up -d namenode datanode1 datanode2 spark-master spark-worker-1 spark-worker-2
+docker compose --profile restitution up -d postgres
+
+Write-Host "`n=== 2. Démarrage d'Airflow (téléchargement de l'image au premier lancement : 3 à 5 minutes) ===" -ForegroundColor Cyan
 docker compose --profile orchestration up -d airflow
 
 $pret = $false
@@ -36,7 +46,7 @@ docker exec airflow airflow dags list-import-errors
 docker exec airflow airflow dags list | Select-String "pipeline_batch_readmission"
 
 if ($Executer) {
-    Write-Host "`n=== 2. Exécution du DAG pipeline_batch_readmission ===" -ForegroundColor Cyan
+    Write-Host "`n=== 3. Exécution du DAG pipeline_batch_readmission ===" -ForegroundColor Cyan
     docker exec airflow airflow dags unpause pipeline_batch_readmission | Out-Null
     docker exec airflow airflow dags trigger pipeline_batch_readmission
     Write-Host "Suivi : http://localhost:8089/dags/pipeline_batch_readmission/grid"
