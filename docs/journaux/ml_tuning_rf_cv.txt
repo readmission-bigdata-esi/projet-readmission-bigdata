@@ -1,4 +1,142 @@
-﻿
+WARNING: Using incubator modules: jdk.incubator.vector
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.3.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /tmp/.ivy2/cache
+The jars for the packages stored in: /tmp/.ivy2/jars
+org.apache.spark#spark-sql-kafka-0-10_2.13 added as a dependency
+org.postgresql#postgresql added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-8a87a00c-36cb-4ed7-bc01-3d22b125578c;1.0
+	confs: [default]
+	found org.apache.spark#spark-sql-kafka-0-10_2.13;4.1.3 in central
+	found org.apache.spark#spark-token-provider-kafka-0-10_2.13;4.1.3 in central
+	found org.apache.kafka#kafka-clients;3.9.1 in central
+	found org.lz4#lz4-java;1.8.0 in central
+	found org.xerial.snappy#snappy-java;1.1.10.8 in central
+	found org.slf4j#slf4j-api;2.0.17 in central
+	found org.apache.hadoop#hadoop-client-runtime;3.4.2 in central
+	found org.apache.hadoop#hadoop-client-api;3.4.2 in central
+	found com.google.code.findbugs#jsr305;3.0.0 in central
+	found org.scala-lang.modules#scala-parallel-collections_2.13;1.2.0 in central
+	found org.apache.commons#commons-pool2;2.12.1 in central
+	found org.postgresql#postgresql;42.7.4 in central
+	found org.checkerframework#checker-qual;3.42.0 in central
+:: resolution report :: resolve 307ms :: artifacts dl 8ms
+	:: modules in use:
+	com.google.code.findbugs#jsr305;3.0.0 from central in [default]
+	org.apache.commons#commons-pool2;2.12.1 from central in [default]
+	org.apache.hadoop#hadoop-client-api;3.4.2 from central in [default]
+	org.apache.hadoop#hadoop-client-runtime;3.4.2 from central in [default]
+	org.apache.kafka#kafka-clients;3.9.1 from central in [default]
+	org.apache.spark#spark-sql-kafka-0-10_2.13;4.1.3 from central in [default]
+	org.apache.spark#spark-token-provider-kafka-0-10_2.13;4.1.3 from central in [default]
+	org.checkerframework#checker-qual;3.42.0 from central in [default]
+	org.lz4#lz4-java;1.8.0 from central in [default]
+	org.postgresql#postgresql;42.7.4 from central in [default]
+	org.scala-lang.modules#scala-parallel-collections_2.13;1.2.0 from central in [default]
+	org.slf4j#slf4j-api;2.0.17 from central in [default]
+	org.xerial.snappy#snappy-java;1.1.10.8 from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   13  |   0   |   0   |   0   ||   13  |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-8a87a00c-36cb-4ed7-bc01-3d22b125578c
+	confs: [default]
+	0 artifacts copied, 13 already retrieved (0kB/6ms)
+26/12/17 23:36:55 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/17 23:36:57 INFO SparkContext: Running Spark version 4.1.3
+26/12/17 23:36:57 INFO SparkContext: OS info Linux, 7.0.3-zen1-2-zen, amd64
+26/12/17 23:36:57 INFO SparkContext: Java version 17.0.19+10
+26/12/17 23:36:57 INFO ResourceUtils: ==============================================================
+26/12/17 23:36:57 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/17 23:36:57 INFO ResourceUtils: ==============================================================
+26/12/17 23:36:57 INFO SparkContext: Submitted application: ml-tuning-random-forest-cv
+26/12/17 23:36:57 INFO SecurityManager: Changing view acls to: spark
+26/12/17 23:36:57 INFO SecurityManager: Changing modify acls to: spark
+26/12/17 23:36:57 INFO SecurityManager: Changing view acls groups to: spark
+26/12/17 23:36:57 INFO SecurityManager: Changing modify acls groups to: spark
+26/12/17 23:36:57 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/17 23:36:57 INFO Utils: Successfully started service 'sparkDriver' on port 42089.
+26/12/17 23:36:57 INFO SparkEnv: Registering MapOutputTracker
+26/12/17 23:36:57 INFO SparkEnv: Registering BlockManagerMaster
+26/12/17 23:36:57 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/17 23:36:57 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/17 23:36:57 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/17 23:36:57 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-0217103e-bf51-4677-98e1-36aa4f19b1ce
+26/12/17 23:36:57 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/17 23:36:58 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/17 23:36:58 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar at spark://spark-master:42089/jars/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.postgresql_postgresql-42.7.4.jar at spark://spark-master:42089/jars/org.postgresql_postgresql-42.7.4.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar at spark://spark-master:42089/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar at spark://spark-master:42089/jars/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.kafka_kafka-clients-3.9.1.jar at spark://spark-master:42089/jars/org.apache.kafka_kafka-clients-3.9.1.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/com.google.code.findbugs_jsr305-3.0.0.jar at spark://spark-master:42089/jars/com.google.code.findbugs_jsr305-3.0.0.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.commons_commons-pool2-2.12.1.jar at spark://spark-master:42089/jars/org.apache.commons_commons-pool2-2.12.1.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar at spark://spark-master:42089/jars/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.lz4_lz4-java-1.8.0.jar at spark://spark-master:42089/jars/org.lz4_lz4-java-1.8.0.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.xerial.snappy_snappy-java-1.1.10.8.jar at spark://spark-master:42089/jars/org.xerial.snappy_snappy-java-1.1.10.8.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.slf4j_slf4j-api-2.0.17.jar at spark://spark-master:42089/jars/org.slf4j_slf4j-api-2.0.17.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-api-3.4.2.jar at spark://spark-master:42089/jars/org.apache.hadoop_hadoop-client-api-3.4.2.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.checkerframework_checker-qual-3.42.0.jar at spark://spark-master:42089/jars/org.checkerframework_checker-qual-3.42.0.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar at spark://spark-master:42089/files/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar
+26/12/17 23:36:58 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.postgresql_postgresql-42.7.4.jar at spark://spark-master:42089/files/org.postgresql_postgresql-42.7.4.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO Utils: Copying /tmp/.ivy2/jars/org.postgresql_postgresql-42.7.4.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.postgresql_postgresql-42.7.4.jar
+26/12/17 23:36:58 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar at spark://spark-master:42089/files/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar
+26/12/17 23:36:58 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar at spark://spark-master:42089/files/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO Utils: Copying /tmp/.ivy2/jars/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar
+26/12/17 23:36:58 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.kafka_kafka-clients-3.9.1.jar at spark://spark-master:42089/files/org.apache.kafka_kafka-clients-3.9.1.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.kafka_kafka-clients-3.9.1.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.apache.kafka_kafka-clients-3.9.1.jar
+26/12/17 23:36:58 INFO SparkContext: Added file file:///tmp/.ivy2/jars/com.google.code.findbugs_jsr305-3.0.0.jar at spark://spark-master:42089/files/com.google.code.findbugs_jsr305-3.0.0.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO Utils: Copying /tmp/.ivy2/jars/com.google.code.findbugs_jsr305-3.0.0.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/com.google.code.findbugs_jsr305-3.0.0.jar
+26/12/17 23:36:58 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.commons_commons-pool2-2.12.1.jar at spark://spark-master:42089/files/org.apache.commons_commons-pool2-2.12.1.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.commons_commons-pool2-2.12.1.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.apache.commons_commons-pool2-2.12.1.jar
+26/12/17 23:36:58 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar at spark://spark-master:42089/files/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar
+26/12/17 23:36:58 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.lz4_lz4-java-1.8.0.jar at spark://spark-master:42089/files/org.lz4_lz4-java-1.8.0.jar with timestamp 1797550617262
+26/12/17 23:36:58 INFO Utils: Copying /tmp/.ivy2/jars/org.lz4_lz4-java-1.8.0.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.lz4_lz4-java-1.8.0.jar
+26/12/17 23:36:59 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.xerial.snappy_snappy-java-1.1.10.8.jar at spark://spark-master:42089/files/org.xerial.snappy_snappy-java-1.1.10.8.jar with timestamp 1797550617262
+26/12/17 23:36:59 INFO Utils: Copying /tmp/.ivy2/jars/org.xerial.snappy_snappy-java-1.1.10.8.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.xerial.snappy_snappy-java-1.1.10.8.jar
+26/12/17 23:36:59 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.slf4j_slf4j-api-2.0.17.jar at spark://spark-master:42089/files/org.slf4j_slf4j-api-2.0.17.jar with timestamp 1797550617262
+26/12/17 23:36:59 INFO Utils: Copying /tmp/.ivy2/jars/org.slf4j_slf4j-api-2.0.17.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.slf4j_slf4j-api-2.0.17.jar
+26/12/17 23:36:59 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-api-3.4.2.jar at spark://spark-master:42089/files/org.apache.hadoop_hadoop-client-api-3.4.2.jar with timestamp 1797550617262
+26/12/17 23:36:59 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-api-3.4.2.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.apache.hadoop_hadoop-client-api-3.4.2.jar
+26/12/17 23:36:59 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.checkerframework_checker-qual-3.42.0.jar at spark://spark-master:42089/files/org.checkerframework_checker-qual-3.42.0.jar with timestamp 1797550617262
+26/12/17 23:36:59 INFO Utils: Copying /tmp/.ivy2/jars/org.checkerframework_checker-qual-3.42.0.jar to /tmp/spark-ed75c984-d32e-427d-a5e2-1b435b03abda/userFiles-e3759e75-f046-46f5-9e28-f10a2d78d80c/org.checkerframework_checker-qual-3.42.0.jar
+26/12/17 23:36:59 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/17 23:36:59 INFO ResourceProfile: Limiting resource is cpus at 1 tasks per executor
+26/12/17 23:36:59 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/17 23:36:59 INFO SecurityManager: Changing view acls to: spark
+26/12/17 23:36:59 INFO SecurityManager: Changing modify acls to: spark
+26/12/17 23:36:59 INFO SecurityManager: Changing view acls groups to: spark
+26/12/17 23:36:59 INFO SecurityManager: Changing modify acls groups to: spark
+26/12/17 23:36:59 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/17 23:36:59 INFO StandaloneAppClient$ClientEndpoint: Connecting to master spark://spark-master:7077...
+26/12/17 23:36:59 INFO TransportClientFactory: Successfully created connection to spark-master/172.25.0.10:7077 after 13 ms (0 ms spent in bootstraps)
+26/12/17 23:36:59 INFO StandaloneSchedulerBackend: Connected to Spark cluster with app ID app-20261217233659-0000
+26/12/17 23:36:59 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 45213.
+26/12/17 23:36:59 INFO NettyBlockTransferService: Server created on spark-master:45213
+26/12/17 23:36:59 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/17 23:36:59 INFO StandaloneAppClient$ClientEndpoint: Executor added: app-20261217233659-0000/0 on worker-20261217213154-172.25.0.13-38077 (172.25.0.13:38077) with 1 core(s)
+26/12/17 23:36:59 INFO StandaloneSchedulerBackend: Granted executor ID app-20261217233659-0000/0 on hostPort 172.25.0.13:38077 with 1 core(s), 1024.0 MiB RAM
+26/12/17 23:36:59 INFO StandaloneAppClient$ClientEndpoint: Executor added: app-20261217233659-0000/1 on worker-20261217213154-172.25.0.11-33691 (172.25.0.11:33691) with 1 core(s)
+26/12/17 23:36:59 INFO StandaloneSchedulerBackend: Granted executor ID app-20261217233659-0000/1 on hostPort 172.25.0.11:33691 with 1 core(s), 1024.0 MiB RAM
+26/12/17 23:36:59 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, spark-master, 45213, None)
+26/12/17 23:36:59 INFO BlockManagerMasterEndpoint: Registering block manager spark-master:45213 with 434.4 MiB RAM, BlockManagerId(driver, spark-master, 45213, None)
+26/12/17 23:36:59 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, spark-master, 45213, None)
+26/12/17 23:36:59 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, spark-master, 45213, None)
+26/12/17 23:36:59 INFO StandaloneAppClient$ClientEndpoint: Executor updated: app-20261217233659-0000/0 is now RUNNING
+26/12/17 23:36:59 INFO StandaloneAppClient$ClientEndpoint: Executor updated: app-20261217233659-0000/1 is now RUNNING
+26/12/17 23:36:59 INFO StandaloneSchedulerBackend: SchedulerBackend is ready for scheduling beginning after reached minRegisteredResourcesRatio: 0.0
+26/12/17 23:37:01 INFO StandaloneSchedulerBackend$StandaloneDriverEndpoint: Registered executor NettyRpcEndpointRef(spark-client://Executor) (172.25.0.11:50350) with ID 1, ResourceProfileId 0
+26/12/17 23:37:01 INFO StandaloneSchedulerBackend$StandaloneDriverEndpoint: Registered executor NettyRpcEndpointRef(spark-client://Executor) (172.25.0.13:35256) with ID 0, ResourceProfileId 0
+26/12/17 23:37:01 INFO BlockManagerMasterEndpoint: Registering block manager 172.25.0.11:32791 with 434.4 MiB RAM, BlockManagerId(1, 172.25.0.11, 32791, None)
+26/12/17 23:37:01 INFO BlockManagerMasterEndpoint: Registering block manager 172.25.0.13:38835 with 434.4 MiB RAM, BlockManagerId(0, 172.25.0.13, 38835, None)
+26/12/17 23:37:10 WARN SparkStringUtils: Truncated the string representation of a plan since it was too large. This behavior can be adjusted by setting 'spark.sql.debug.maxToStringFields'.
+
 ===== PLIS PAR PATIENT =====
 +---+-------+--------+--------------+
 |pli|sejours|patients|taux_readmis_%|
@@ -11,30 +149,329 @@
 Patients présents dans plusieurs plis : 0
 
 ===== VALIDATION CROISÉE : 8 combinaisons x 3 plis =====
-Validation croisée terminée en 1017.4 s
+26/12/17 23:37:28 WARN DAGScheduler: Broadcasting large task binary with size 1037.4 KiB
+26/12/17 23:37:28 WARN DAGScheduler: Broadcasting large task binary with size 1040.6 KiB
+26/12/17 23:37:29 WARN DAGScheduler: Broadcasting large task binary with size 1441.3 KiB
+26/12/17 23:37:29 WARN DAGScheduler: Broadcasting large task binary with size 1454.1 KiB
+26/12/17 23:37:30 WARN DAGScheduler: Broadcasting large task binary with size 2.0 MiB
+26/12/17 23:37:31 WARN DAGScheduler: Broadcasting large task binary with size 2.1 MiB
+26/12/17 23:37:32 WARN DAGScheduler: Broadcasting large task binary with size 3.0 MiB
+26/12/17 23:37:33 WARN DAGScheduler: Broadcasting large task binary with size 3.1 MiB
+26/12/17 23:37:34 WARN DAGScheduler: Broadcasting large task binary with size 4.3 MiB
+26/12/17 23:37:35 WARN DAGScheduler: Broadcasting large task binary with size 4.5 MiB
+26/12/17 23:37:37 WARN DAGScheduler: Broadcasting large task binary with size 6.1 MiB
+26/12/17 23:37:38 WARN DAGScheduler: Broadcasting large task binary with size 6.5 MiB
+26/12/17 23:37:41 WARN DAGScheduler: Broadcasting large task binary with size 3.9 MiB
+26/12/17 23:37:43 WARN DAGScheduler: Broadcasting large task binary with size 4.8 MiB
+26/12/17 23:37:55 WARN DAGScheduler: Broadcasting large task binary with size 1040.6 KiB
+26/12/17 23:37:56 WARN DAGScheduler: Broadcasting large task binary with size 1454.1 KiB
+26/12/17 23:37:57 WARN DAGScheduler: Broadcasting large task binary with size 1037.4 KiB
+26/12/17 23:37:58 WARN DAGScheduler: Broadcasting large task binary with size 2.1 MiB
+26/12/17 23:37:58 WARN DAGScheduler: Broadcasting large task binary with size 1441.2 KiB
+26/12/17 23:38:00 WARN DAGScheduler: Broadcasting large task binary with size 3.1 MiB
+26/12/17 23:38:00 WARN DAGScheduler: Broadcasting large task binary with size 2.0 MiB
+26/12/17 23:38:02 WARN DAGScheduler: Broadcasting large task binary with size 4.5 MiB
+26/12/17 23:38:03 WARN DAGScheduler: Broadcasting large task binary with size 3.0 MiB
+26/12/17 23:38:05 WARN DAGScheduler: Broadcasting large task binary with size 6.5 MiB
+26/12/17 23:38:06 WARN DAGScheduler: Broadcasting large task binary with size 4.3 MiB
+26/12/17 23:38:08 WARN DAGScheduler: Broadcasting large task binary with size 9.2 MiB
+26/12/17 23:38:10 WARN DAGScheduler: Broadcasting large task binary with size 6.1 MiB
+26/12/17 23:38:11 WARN DAGScheduler: Broadcasting large task binary with size 1118.9 KiB
+26/12/17 23:38:12 WARN DAGScheduler: Broadcasting large task binary with size 12.6 MiB
+26/12/17 23:38:13 WARN DAGScheduler: Broadcasting large task binary with size 8.4 MiB
+26/12/17 23:38:15 WARN DAGScheduler: Broadcasting large task binary with size 1401.3 KiB
+26/12/17 23:38:16 WARN DAGScheduler: Broadcasting large task binary with size 16.8 MiB
+26/12/17 23:38:17 WARN DAGScheduler: Broadcasting large task binary with size 1086.7 KiB
+26/12/17 23:38:18 WARN DAGScheduler: Broadcasting large task binary with size 11.2 MiB
+26/12/17 23:38:19 WARN DAGScheduler: Broadcasting large task binary with size 1709.4 KiB
+26/12/17 23:38:21 WARN DAGScheduler: Broadcasting large task binary with size 21.9 MiB
+26/12/17 23:38:22 WARN DAGScheduler: Broadcasting large task binary with size 1351.9 KiB
+26/12/17 23:38:23 WARN DAGScheduler: Broadcasting large task binary with size 14.5 MiB
+26/12/17 23:38:25 WARN DAGScheduler: Broadcasting large task binary with size 2002.0 KiB
+26/12/17 23:38:28 WARN DAGScheduler: Broadcasting large task binary with size 14.8 MiB
+26/12/17 23:38:29 WARN DAGScheduler: Broadcasting large task binary with size 1594.9 KiB
+26/12/17 23:38:30 WARN DAGScheduler: Broadcasting large task binary with size 18.3 MiB
+26/12/17 23:38:35 WARN DAGScheduler: Broadcasting large task binary with size 1817.9 KiB
+26/12/17 23:38:37 WARN DAGScheduler: Broadcasting large task binary with size 10.4 MiB
+26/12/17 23:38:44 WARN DAGScheduler: Broadcasting large task binary with size 1293.9 KiB
+26/12/17 23:38:46 WARN DAGScheduler: Broadcasting large task binary with size 1918.8 KiB
+26/12/17 23:38:48 WARN DAGScheduler: Broadcasting large task binary with size 2.9 MiB
+26/12/17 23:38:51 WARN DAGScheduler: Broadcasting large task binary with size 4.4 MiB
+26/12/17 23:38:56 WARN DAGScheduler: Broadcasting large task binary with size 6.6 MiB
+26/12/17 23:39:02 WARN DAGScheduler: Broadcasting large task binary with size 9.6 MiB
+26/12/17 23:39:06 WARN DAGScheduler: Broadcasting large task binary with size 1286.9 KiB
+26/12/17 23:39:07 WARN DAGScheduler: Broadcasting large task binary with size 1293.7 KiB
+26/12/17 23:39:08 WARN DAGScheduler: Broadcasting large task binary with size 7.0 MiB
+26/12/17 23:39:08 WARN DAGScheduler: Broadcasting large task binary with size 1907.9 KiB
+26/12/17 23:39:12 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:39:14 WARN DAGScheduler: Broadcasting large task binary with size 4.3 MiB
+26/12/17 23:39:17 WARN DAGScheduler: Broadcasting large task binary with size 6.3 MiB
+26/12/17 23:39:21 WARN DAGScheduler: Broadcasting large task binary with size 8.9 MiB
+26/12/17 23:39:26 WARN DAGScheduler: Broadcasting large task binary with size 1271.0 KiB
+26/12/17 23:39:27 WARN DAGScheduler: Broadcasting large task binary with size 5.6 MiB
+26/12/17 23:39:33 WARN DAGScheduler: Broadcasting large task binary with size 1293.9 KiB
+26/12/17 23:39:34 WARN DAGScheduler: Broadcasting large task binary with size 1918.8 KiB
+26/12/17 23:39:36 WARN DAGScheduler: Broadcasting large task binary with size 2.9 MiB
+26/12/17 23:39:39 WARN DAGScheduler: Broadcasting large task binary with size 4.4 MiB
+26/12/17 23:39:43 WARN DAGScheduler: Broadcasting large task binary with size 6.6 MiB
+26/12/17 23:39:47 WARN DAGScheduler: Broadcasting large task binary with size 9.6 MiB
+26/12/17 23:39:52 WARN DAGScheduler: Broadcasting large task binary with size 1286.9 KiB
+26/12/17 23:39:53 WARN DAGScheduler: Broadcasting large task binary with size 13.6 MiB
+26/12/17 23:39:58 WARN DAGScheduler: Broadcasting large task binary with size 1666.7 KiB
+26/12/17 23:39:59 WARN DAGScheduler: Broadcasting large task binary with size 1293.7 KiB
+26/12/17 23:39:59 WARN DAGScheduler: Broadcasting large task binary with size 18.7 MiB
+26/12/17 23:40:01 WARN DAGScheduler: Broadcasting large task binary with size 1907.9 KiB
+26/12/17 23:40:04 WARN DAGScheduler: Broadcasting large task binary with size 2.0 MiB
+26/12/17 23:40:06 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:40:07 WARN DAGScheduler: Broadcasting large task binary with size 25.0 MiB
+26/12/17 23:40:09 WARN DAGScheduler: Broadcasting large task binary with size 4.3 MiB
+26/12/17 23:40:13 WARN DAGScheduler: Broadcasting large task binary with size 2.5 MiB
+26/12/17 23:40:15 WARN DAGScheduler: Broadcasting large task binary with size 32.5 MiB
+26/12/17 23:40:17 WARN DAGScheduler: Broadcasting large task binary with size 6.3 MiB
+26/12/17 23:40:22 WARN DAGScheduler: Broadcasting large task binary with size 2.9 MiB
+26/12/17 23:40:25 WARN DAGScheduler: Broadcasting large task binary with size 21.9 MiB
+26/12/17 23:40:26 WARN DAGScheduler: Broadcasting large task binary with size 8.9 MiB
+26/12/17 23:40:32 WARN DAGScheduler: Broadcasting large task binary with size 1271.0 KiB
+26/12/17 23:40:33 WARN DAGScheduler: Broadcasting large task binary with size 12.3 MiB
+26/12/17 23:40:37 WARN DAGScheduler: Broadcasting large task binary with size 1628.7 KiB
+26/12/17 23:40:38 WARN DAGScheduler: Broadcasting large task binary with size 16.5 MiB
+26/12/17 23:40:42 WARN DAGScheduler: Broadcasting large task binary with size 1995.6 KiB
+26/12/17 23:40:43 WARN DAGScheduler: Broadcasting large task binary with size 21.4 MiB
+26/12/17 23:40:47 WARN DAGScheduler: Broadcasting large task binary with size 2.3 MiB
+26/12/17 23:40:48 WARN DAGScheduler: Broadcasting large task binary with size 27.0 MiB
+26/12/17 23:40:53 WARN DAGScheduler: Broadcasting large task binary with size 2.6 MiB
+26/12/17 23:40:55 WARN DAGScheduler: Broadcasting large task binary with size 15.2 MiB
+26/12/17 23:41:06 WARN DAGScheduler: Broadcasting large task binary with size 1033.2 KiB
+26/12/17 23:41:07 WARN DAGScheduler: Broadcasting large task binary with size 1436.2 KiB
+26/12/17 23:41:08 WARN DAGScheduler: Broadcasting large task binary with size 1030.5 KiB
+26/12/17 23:41:08 WARN DAGScheduler: Broadcasting large task binary with size 2.0 MiB
+26/12/17 23:41:09 WARN DAGScheduler: Broadcasting large task binary with size 1421.0 KiB
+26/12/17 23:41:10 WARN DAGScheduler: Broadcasting large task binary with size 3.0 MiB
+26/12/17 23:41:11 WARN DAGScheduler: Broadcasting large task binary with size 2028.7 KiB
+26/12/17 23:41:12 WARN DAGScheduler: Broadcasting large task binary with size 4.4 MiB
+26/12/17 23:41:13 WARN DAGScheduler: Broadcasting large task binary with size 2.9 MiB
+26/12/17 23:41:14 WARN DAGScheduler: Broadcasting large task binary with size 6.3 MiB
+26/12/17 23:41:15 WARN DAGScheduler: Broadcasting large task binary with size 4.1 MiB
+26/12/17 23:41:17 WARN DAGScheduler: Broadcasting large task binary with size 4.7 MiB
+26/12/17 23:41:18 WARN DAGScheduler: Broadcasting large task binary with size 5.8 MiB
+26/12/17 23:41:22 WARN DAGScheduler: Broadcasting large task binary with size 3.7 MiB
+26/12/17 23:41:28 WARN DAGScheduler: Broadcasting large task binary with size 1033.2 KiB
+26/12/17 23:41:29 WARN DAGScheduler: Broadcasting large task binary with size 1436.2 KiB
+26/12/17 23:41:30 WARN DAGScheduler: Broadcasting large task binary with size 2.0 MiB
+26/12/17 23:41:33 WARN DAGScheduler: Broadcasting large task binary with size 3.0 MiB
+26/12/17 23:41:35 WARN DAGScheduler: Broadcasting large task binary with size 4.4 MiB
+26/12/17 23:41:37 WARN DAGScheduler: Broadcasting large task binary with size 6.3 MiB
+26/12/17 23:41:37 WARN DAGScheduler: Broadcasting large task binary with size 1030.5 KiB
+26/12/17 23:41:39 WARN DAGScheduler: Broadcasting large task binary with size 8.9 MiB
+26/12/17 23:41:40 WARN DAGScheduler: Broadcasting large task binary with size 1421.0 KiB
+26/12/17 23:41:41 WARN DAGScheduler: Broadcasting large task binary with size 1064.4 KiB
+26/12/17 23:41:42 WARN DAGScheduler: Broadcasting large task binary with size 2028.7 KiB
+26/12/17 23:41:42 WARN DAGScheduler: Broadcasting large task binary with size 12.1 MiB
+26/12/17 23:41:43 WARN DAGScheduler: Broadcasting large task binary with size 2.9 MiB
+26/12/17 23:41:45 WARN DAGScheduler: Broadcasting large task binary with size 1335.6 KiB
+26/12/17 23:41:46 WARN DAGScheduler: Broadcasting large task binary with size 16.1 MiB
+26/12/17 23:41:46 WARN DAGScheduler: Broadcasting large task binary with size 4.1 MiB
+26/12/17 23:41:49 WARN DAGScheduler: Broadcasting large task binary with size 1630.1 KiB
+26/12/17 23:41:50 WARN DAGScheduler: Broadcasting large task binary with size 21.0 MiB
+26/12/17 23:41:52 WARN DAGScheduler: Broadcasting large task binary with size 5.8 MiB
+26/12/17 23:41:54 WARN DAGScheduler: Broadcasting large task binary with size 1931.9 KiB
+26/12/17 23:41:56 WARN DAGScheduler: Broadcasting large task binary with size 14.2 MiB
+26/12/17 23:41:56 WARN DAGScheduler: Broadcasting large task binary with size 7.9 MiB
+26/12/17 23:41:59 WARN DAGScheduler: Broadcasting large task binary with size 1031.5 KiB
+26/12/17 23:42:00 WARN DAGScheduler: Broadcasting large task binary with size 10.6 MiB
+26/12/17 23:42:01 WARN DAGScheduler: Broadcasting large task binary with size 1269.0 KiB
+26/12/17 23:42:02 WARN DAGScheduler: Broadcasting large task binary with size 13.7 MiB
+26/12/17 23:42:06 WARN DAGScheduler: Broadcasting large task binary with size 1527.0 KiB
+26/12/17 23:42:07 WARN DAGScheduler: Broadcasting large task binary with size 17.4 MiB
+26/12/17 23:42:11 WARN DAGScheduler: Broadcasting large task binary with size 1758.2 KiB
+26/12/17 23:42:13 WARN DAGScheduler: Broadcasting large task binary with size 9.9 MiB
+26/12/17 23:42:13 WARN DAGScheduler: Broadcasting large task binary with size 1288.1 KiB
+26/12/17 23:42:16 WARN DAGScheduler: Broadcasting large task binary with size 1895.7 KiB
+26/12/17 23:42:17 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:42:19 WARN DAGScheduler: Broadcasting large task binary with size 4.3 MiB
+26/12/17 23:42:22 WARN DAGScheduler: Broadcasting large task binary with size 6.3 MiB
+26/12/17 23:42:25 WARN DAGScheduler: Broadcasting large task binary with size 9.2 MiB
+26/12/17 23:42:28 WARN DAGScheduler: Broadcasting large task binary with size 1204.0 KiB
+26/12/17 23:42:30 WARN DAGScheduler: Broadcasting large task binary with size 6.6 MiB
+26/12/17 23:42:34 WARN DAGScheduler: Broadcasting large task binary with size 1291.0 KiB
+26/12/17 23:42:35 WARN DAGScheduler: Broadcasting large task binary with size 1892.2 KiB
+26/12/17 23:42:37 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:42:39 WARN DAGScheduler: Broadcasting large task binary with size 4.2 MiB
+26/12/17 23:42:42 WARN DAGScheduler: Broadcasting large task binary with size 6.1 MiB
+26/12/17 23:42:45 WARN DAGScheduler: Broadcasting large task binary with size 8.6 MiB
+26/12/17 23:42:48 WARN DAGScheduler: Broadcasting large task binary with size 1209.4 KiB
+26/12/17 23:42:49 WARN DAGScheduler: Broadcasting large task binary with size 5.4 MiB
+26/12/17 23:42:50 WARN DAGScheduler: Broadcasting large task binary with size 1288.1 KiB
+26/12/17 23:42:53 WARN DAGScheduler: Broadcasting large task binary with size 1895.7 KiB
+26/12/17 23:42:54 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:42:56 WARN DAGScheduler: Broadcasting large task binary with size 4.3 MiB
+26/12/17 23:42:59 WARN DAGScheduler: Broadcasting large task binary with size 6.3 MiB
+26/12/17 23:43:02 WARN DAGScheduler: Broadcasting large task binary with size 9.2 MiB
+26/12/17 23:43:05 WARN DAGScheduler: Broadcasting large task binary with size 1204.0 KiB
+26/12/17 23:43:06 WARN DAGScheduler: Broadcasting large task binary with size 12.9 MiB
+26/12/17 23:43:10 WARN DAGScheduler: Broadcasting large task binary with size 1563.1 KiB
+26/12/17 23:43:11 WARN DAGScheduler: Broadcasting large task binary with size 17.7 MiB
+26/12/17 23:43:14 WARN DAGScheduler: Broadcasting large task binary with size 1962.3 KiB
+26/12/17 23:43:15 WARN DAGScheduler: Broadcasting large task binary with size 1291.0 KiB
+26/12/17 23:43:16 WARN DAGScheduler: Broadcasting large task binary with size 23.6 MiB
+26/12/17 23:43:17 WARN DAGScheduler: Broadcasting large task binary with size 1892.2 KiB
+26/12/17 23:43:20 WARN DAGScheduler: Broadcasting large task binary with size 2.3 MiB
+26/12/17 23:43:21 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:43:22 WARN DAGScheduler: Broadcasting large task binary with size 30.6 MiB
+26/12/17 23:43:24 WARN DAGScheduler: Broadcasting large task binary with size 4.2 MiB
+26/12/17 23:43:27 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:43:30 WARN DAGScheduler: Broadcasting large task binary with size 6.1 MiB
+26/12/17 23:43:30 WARN DAGScheduler: Broadcasting large task binary with size 20.6 MiB
+26/12/17 23:43:33 WARN DAGScheduler: Broadcasting large task binary with size 8.6 MiB
+26/12/17 23:43:36 WARN DAGScheduler: Broadcasting large task binary with size 1209.4 KiB
+26/12/17 23:43:37 WARN DAGScheduler: Broadcasting large task binary with size 11.8 MiB
+26/12/17 23:43:41 WARN DAGScheduler: Broadcasting large task binary with size 1544.8 KiB
+26/12/17 23:43:41 WARN DAGScheduler: Broadcasting large task binary with size 15.7 MiB
+26/12/17 23:43:45 WARN DAGScheduler: Broadcasting large task binary with size 1883.9 KiB
+26/12/17 23:43:46 WARN DAGScheduler: Broadcasting large task binary with size 20.3 MiB
+26/12/17 23:43:50 WARN DAGScheduler: Broadcasting large task binary with size 2.2 MiB
+26/12/17 23:43:51 WARN DAGScheduler: Broadcasting large task binary with size 25.7 MiB
+26/12/17 23:43:56 WARN DAGScheduler: Broadcasting large task binary with size 2.5 MiB
+26/12/17 23:43:57 WARN DAGScheduler: Broadcasting large task binary with size 14.5 MiB
+26/12/17 23:44:08 WARN DAGScheduler: Broadcasting large task binary with size 1030.3 KiB
+26/12/17 23:44:09 WARN DAGScheduler: Broadcasting large task binary with size 1431.2 KiB
+26/12/17 23:44:11 WARN DAGScheduler: Broadcasting large task binary with size 2.0 MiB
+26/12/17 23:44:11 WARN DAGScheduler: Broadcasting large task binary with size 1029.0 KiB
+26/12/17 23:44:12 WARN DAGScheduler: Broadcasting large task binary with size 3.0 MiB
+26/12/17 23:44:12 WARN DAGScheduler: Broadcasting large task binary with size 1416.7 KiB
+26/12/17 23:44:14 WARN DAGScheduler: Broadcasting large task binary with size 4.4 MiB
+26/12/17 23:44:14 WARN DAGScheduler: Broadcasting large task binary with size 2033.5 KiB
+26/12/17 23:44:16 WARN DAGScheduler: Broadcasting large task binary with size 6.3 MiB
+26/12/17 23:44:17 WARN DAGScheduler: Broadcasting large task binary with size 2.9 MiB
+26/12/17 23:44:19 WARN DAGScheduler: Broadcasting large task binary with size 4.7 MiB
+26/12/17 23:44:19 WARN DAGScheduler: Broadcasting large task binary with size 4.2 MiB
+26/12/17 23:44:22 WARN DAGScheduler: Broadcasting large task binary with size 5.8 MiB
+26/12/17 23:44:24 WARN DAGScheduler: Broadcasting large task binary with size 3.8 MiB
+26/12/17 23:44:30 WARN DAGScheduler: Broadcasting large task binary with size 1030.3 KiB
+26/12/17 23:44:30 WARN DAGScheduler: Broadcasting large task binary with size 1431.2 KiB
+26/12/17 23:44:31 WARN DAGScheduler: Broadcasting large task binary with size 2.0 MiB
+26/12/17 23:44:32 WARN DAGScheduler: Broadcasting large task binary with size 3.0 MiB
+26/12/17 23:44:35 WARN DAGScheduler: Broadcasting large task binary with size 4.4 MiB
+26/12/17 23:44:37 WARN DAGScheduler: Broadcasting large task binary with size 6.3 MiB
+26/12/17 23:44:40 WARN DAGScheduler: Broadcasting large task binary with size 8.9 MiB
+26/12/17 23:44:42 WARN DAGScheduler: Broadcasting large task binary with size 1067.5 KiB
+26/12/17 23:44:42 WARN DAGScheduler: Broadcasting large task binary with size 1029.0 KiB
+26/12/17 23:44:43 WARN DAGScheduler: Broadcasting large task binary with size 12.2 MiB
+26/12/17 23:44:44 WARN DAGScheduler: Broadcasting large task binary with size 1416.7 KiB
+26/12/17 23:44:47 WARN DAGScheduler: Broadcasting large task binary with size 1334.0 KiB
+26/12/17 23:44:48 WARN DAGScheduler: Broadcasting large task binary with size 2033.5 KiB
+26/12/17 23:44:48 WARN DAGScheduler: Broadcasting large task binary with size 16.2 MiB
+26/12/17 23:44:50 WARN DAGScheduler: Broadcasting large task binary with size 2.9 MiB
+26/12/17 23:44:52 WARN DAGScheduler: Broadcasting large task binary with size 1610.7 KiB
+26/12/17 23:44:53 WARN DAGScheduler: Broadcasting large task binary with size 4.2 MiB
+26/12/17 23:44:53 WARN DAGScheduler: Broadcasting large task binary with size 20.9 MiB
+26/12/17 23:44:55 WARN DAGScheduler: Broadcasting large task binary with size 5.8 MiB
+26/12/17 23:44:58 WARN DAGScheduler: Broadcasting large task binary with size 1902.0 KiB
+26/12/17 23:45:00 WARN DAGScheduler: Broadcasting large task binary with size 14.2 MiB
+26/12/17 23:45:01 WARN DAGScheduler: Broadcasting large task binary with size 8.0 MiB
+26/12/17 23:45:04 WARN DAGScheduler: Broadcasting large task binary with size 1024.1 KiB
+26/12/17 23:45:05 WARN DAGScheduler: Broadcasting large task binary with size 10.6 MiB
+26/12/17 23:45:07 WARN DAGScheduler: Broadcasting large task binary with size 1256.1 KiB
+26/12/17 23:45:08 WARN DAGScheduler: Broadcasting large task binary with size 13.7 MiB
+26/12/17 23:45:11 WARN DAGScheduler: Broadcasting large task binary with size 1502.3 KiB
+26/12/17 23:45:12 WARN DAGScheduler: Broadcasting large task binary with size 17.3 MiB
+26/12/17 23:45:17 WARN DAGScheduler: Broadcasting large task binary with size 1719.0 KiB
+26/12/17 23:45:18 WARN DAGScheduler: Broadcasting large task binary with size 9.9 MiB
+26/12/17 23:45:19 WARN DAGScheduler: Broadcasting large task binary with size 1290.9 KiB
+26/12/17 23:45:22 WARN DAGScheduler: Broadcasting large task binary with size 1907.2 KiB
+26/12/17 23:45:23 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:45:25 WARN DAGScheduler: Broadcasting large task binary with size 4.3 MiB
+26/12/17 23:45:27 WARN DAGScheduler: Broadcasting large task binary with size 6.5 MiB
+26/12/17 23:45:31 WARN DAGScheduler: Broadcasting large task binary with size 9.4 MiB
+26/12/17 23:45:35 WARN DAGScheduler: Broadcasting large task binary with size 1235.8 KiB
+26/12/17 23:45:36 WARN DAGScheduler: Broadcasting large task binary with size 6.8 MiB
+26/12/17 23:45:40 WARN DAGScheduler: Broadcasting large task binary with size 1289.0 KiB
+26/12/17 23:45:41 WARN DAGScheduler: Broadcasting large task binary with size 1894.0 KiB
+26/12/17 23:45:43 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:45:45 WARN DAGScheduler: Broadcasting large task binary with size 4.2 MiB
+26/12/17 23:45:48 WARN DAGScheduler: Broadcasting large task binary with size 6.1 MiB
+26/12/17 23:45:52 WARN DAGScheduler: Broadcasting large task binary with size 8.7 MiB
+26/12/17 23:45:57 WARN DAGScheduler: Broadcasting large task binary with size 1233.9 KiB
+26/12/17 23:45:59 WARN DAGScheduler: Broadcasting large task binary with size 5.5 MiB
+26/12/17 23:45:59 WARN DAGScheduler: Broadcasting large task binary with size 1290.9 KiB
+26/12/17 23:46:02 WARN DAGScheduler: Broadcasting large task binary with size 1907.2 KiB
+26/12/17 23:46:03 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:46:05 WARN DAGScheduler: Broadcasting large task binary with size 4.3 MiB
+26/12/17 23:46:07 WARN DAGScheduler: Broadcasting large task binary with size 6.5 MiB
+26/12/17 23:46:11 WARN DAGScheduler: Broadcasting large task binary with size 9.4 MiB
+26/12/17 23:46:14 WARN DAGScheduler: Broadcasting large task binary with size 1235.8 KiB
+26/12/17 23:46:15 WARN DAGScheduler: Broadcasting large task binary with size 13.2 MiB
+26/12/17 23:46:19 WARN DAGScheduler: Broadcasting large task binary with size 1601.1 KiB
+26/12/17 23:46:20 WARN DAGScheduler: Broadcasting large task binary with size 18.1 MiB
+26/12/17 23:46:24 WARN DAGScheduler: Broadcasting large task binary with size 2004.1 KiB
+26/12/17 23:46:25 WARN DAGScheduler: Broadcasting large task binary with size 1289.0 KiB
+26/12/17 23:46:25 WARN DAGScheduler: Broadcasting large task binary with size 24.2 MiB
+26/12/17 23:46:27 WARN DAGScheduler: Broadcasting large task binary with size 1894.0 KiB
+26/12/17 23:46:30 WARN DAGScheduler: Broadcasting large task binary with size 2.4 MiB
+26/12/17 23:46:31 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:46:32 WARN DAGScheduler: Broadcasting large task binary with size 31.4 MiB
+26/12/17 23:46:34 WARN DAGScheduler: Broadcasting large task binary with size 4.2 MiB
+26/12/17 23:46:38 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:46:40 WARN DAGScheduler: Broadcasting large task binary with size 6.1 MiB
+26/12/17 23:46:41 WARN DAGScheduler: Broadcasting large task binary with size 21.2 MiB
+26/12/17 23:46:43 WARN DAGScheduler: Broadcasting large task binary with size 8.7 MiB
+26/12/17 23:46:47 WARN DAGScheduler: Broadcasting large task binary with size 1233.9 KiB
+26/12/17 23:46:48 WARN DAGScheduler: Broadcasting large task binary with size 12.0 MiB
+26/12/17 23:46:51 WARN DAGScheduler: Broadcasting large task binary with size 1571.4 KiB
+26/12/17 23:46:52 WARN DAGScheduler: Broadcasting large task binary with size 16.0 MiB
+26/12/17 23:46:55 WARN DAGScheduler: Broadcasting large task binary with size 1934.4 KiB
+26/12/17 23:46:56 WARN DAGScheduler: Broadcasting large task binary with size 20.8 MiB
+26/12/17 23:47:01 WARN DAGScheduler: Broadcasting large task binary with size 2.3 MiB
+26/12/17 23:47:03 WARN DAGScheduler: Broadcasting large task binary with size 26.2 MiB
+26/12/17 23:47:08 WARN DAGScheduler: Broadcasting large task binary with size 2.6 MiB
+26/12/17 23:47:09 WARN DAGScheduler: Broadcasting large task binary with size 14.8 MiB
+26/12/17 23:47:20 WARN DAGScheduler: Broadcasting large task binary with size 1267.6 KiB
+26/12/17 23:47:22 WARN DAGScheduler: Broadcasting large task binary with size 1894.6 KiB
+26/12/17 23:47:24 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:47:26 WARN DAGScheduler: Broadcasting large task binary with size 4.3 MiB
+26/12/17 23:47:29 WARN DAGScheduler: Broadcasting large task binary with size 6.5 MiB
+26/12/17 23:47:32 WARN DAGScheduler: Broadcasting large task binary with size 1035.5 KiB
+26/12/17 23:47:33 WARN DAGScheduler: Broadcasting large task binary with size 9.5 MiB
+26/12/17 23:47:37 WARN DAGScheduler: Broadcasting large task binary with size 1421.0 KiB
+26/12/17 23:47:38 WARN DAGScheduler: Broadcasting large task binary with size 13.4 MiB
+26/12/17 23:47:43 WARN DAGScheduler: Broadcasting large task binary with size 1874.3 KiB
+26/12/17 23:47:44 WARN DAGScheduler: Broadcasting large task binary with size 18.3 MiB
+26/12/17 23:47:49 WARN DAGScheduler: Broadcasting large task binary with size 2.3 MiB
+26/12/17 23:47:50 WARN DAGScheduler: Broadcasting large task binary with size 24.3 MiB
+26/12/17 23:47:56 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:47:58 WARN DAGScheduler: Broadcasting large task binary with size 31.2 MiB
+26/12/17 23:48:07 WARN DAGScheduler: Broadcasting large task binary with size 3.3 MiB
+Validation croisée terminée en 656.0 s
 
 ===== GRILLE TRIÉE PAR AUC-PR MOYENNE (3 plis) =====
 +---------+-------------+-----+---------------------+--------+-------------------+--------+
 |auc_pr_cv|ecart_type_cv|essai|featureSubsetStrategy|maxDepth|minInstancesPerNode|numTrees|
 +---------+-------------+-----+---------------------+--------+-------------------+--------+
-|0.2092   |0.0047       |5    |sqrt                 |10      |1                  |150     |
-|0.2087   |0.0036       |8    |sqrt                 |14      |5                  |150     |
-|0.2081   |0.0045       |6    |sqrt                 |10      |5                  |150     |
-|0.208    |0.0024       |2    |sqrt                 |10      |5                  |100     |
-|0.2075   |0.0026       |4    |sqrt                 |14      |5                  |100     |
-|0.2039   |0.0058       |1    |sqrt                 |10      |1                  |100     |
-|0.2025   |0.0029       |7    |sqrt                 |14      |1                  |150     |
-|0.1983   |0.0042       |3    |sqrt                 |14      |1                  |100     |
+|0.2102   |0.0064       |8    |sqrt                 |14      |5                  |150     |
+|0.2097   |0.0059       |6    |sqrt                 |10      |5                  |150     |
+|0.2093   |0.0028       |4    |sqrt                 |14      |5                  |100     |
+|0.2091   |0.0031       |2    |sqrt                 |10      |5                  |100     |
+|0.2085   |0.0053       |1    |sqrt                 |10      |1                  |100     |
+|0.2067   |0.0044       |5    |sqrt                 |10      |1                  |150     |
+|0.2007   |0.0038       |3    |sqrt                 |14      |1                  |100     |
+|0.2003   |0.0034       |7    |sqrt                 |14      |1                  |150     |
 +---------+-------------+-----+---------------------+--------+-------------------+--------+
 
-Meilleurs paramètres : {'numTrees': 150, 'maxDepth': 10, 'minInstancesPerNode': 1, 'featureSubsetStrategy': 'sqrt'}
+Meilleurs paramètres : {'numTrees': 150, 'maxDepth': 14, 'minInstancesPerNode': 5, 'featureSubsetStrategy': 'sqrt'}
+26/12/17 23:48:10 WARN DAGScheduler: Broadcasting large task binary with size 17.4 MiB
+26/12/17 23:48:12 WARN DAGScheduler: Broadcasting large task binary with size 17.4 MiB
+26/12/17 23:48:14 WARN DAGScheduler: Broadcasting large task binary with size 17.5 MiB
+26/12/17 23:48:16 WARN DAGScheduler: Broadcasting large task binary with size 17.5 MiB
 
-Contrôle sur la validation : AUC-PR=0.2047  F1=0.2881  (seuil 0.501)
+Contrôle sur la validation : AUC-PR=0.2126  F1=0.2867  (seuil 0.475)
+26/12/17 23:48:17 WARN DAGScheduler: Broadcasting large task binary with size 17.4 MiB
+26/12/17 23:48:20 WARN DAGScheduler: Broadcasting large task binary with size 17.5 MiB
+26/12/17 23:48:22 WARN DAGScheduler: Broadcasting large task binary with size 17.5 MiB
 
------ Random Forest réglé par validation croisée (seuil 0.501) -----
+----- Random Forest réglé par validation croisée (seuil 0.475) -----
                   prédit 0   prédit 1
-  réel 0 (non)      12118       5175
-  réel 1 (<30 j)     1036       1212
-  precision=0.1898  rappel=0.5391  f1=0.2807  exactitude=0.6822  seuil=0.501  auc_roc=0.6616  auc_pr=0.2073
+  réel 0 (non)      11895       5398
+  réel 1 (<30 j)     1011       1237
+  precision=0.1864  rappel=0.5503  f1=0.2785  exactitude=0.672  seuil=0.475  auc_roc=0.6655  auc_pr=0.2149
 
 Résultats enregistrés dans : hdfs://namenode:8020/data/ml/resultats

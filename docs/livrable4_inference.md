@@ -91,8 +91,15 @@ Exécution depuis `main` avec l'image Spark reconstruite et `LATEST = v1` (seuil
 | Checkpoint HDFS | `/checkpoints/inference` (commits + offsets écrits) |
 | Tableaux de bord Grafana | 3 présents, dont « Réadmissions — suivi en temps réel » |
 
-## Captures à faire sur le cluster (`docs/captures/4a_*.png`)
+## Modèle v2 appliqué au 17/12/2026
 
-1. `4a_spark_ui_inference.png` : http://localhost:4040 → onglet *Structured Streaming*, requête `inference` active.
-2. `4a_console_microlots.png` : `docker exec spark-master tail -n 20 /tmp/inference.log`.
-3. `4a_niveaux_postgres.png` : `SELECT count(*), niveau_risque FROM predictions GROUP BY 2;`.
+`LATEST` pointe désormais vers `v2` dans HDFS. La nouvelle exécution utilise le seuil 0,474612 et les seuils de risque 0,474612 / 0,556638. Elle a conservé `v1` comme version précédente. Les niveaux testés sont faible 66,0 % (7,8 % réadmis), moyen 23,0 % (15,5 % réadmis) et eleve 11,0 % (25,1 % réadmis).
+
+## Captures du cluster (`docs/captures/4a_*.png`)
+
+Les captures ont été réalisées pendant l'exécution documentée ci-dessus et sont
+également intégrées à la section 8 du README.
+
+1. [Spark UI — requête `inference` active](captures/4a_spark_ui_inference.png) : onglet *Structured Streaming* sur le port 4040.
+2. [Journal des micro-lots](captures/4a_console_microlots.png) : sortie de `docker exec spark-master tail -n 20 /tmp/inference.log`.
+3. [Résultats PostgreSQL](captures/4a_niveaux_postgres.png) : répartition issue de `SELECT count(*), niveau_risque FROM predictions GROUP BY 2;`.

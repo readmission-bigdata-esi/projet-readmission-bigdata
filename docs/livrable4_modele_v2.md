@@ -48,9 +48,9 @@ Résultats sur le **test** (19 541 séjours, seuil choisi sur la validation) :
 | Modèle | Réglage | Seuil | Précision | Rappel | F1 | Exactitude | AUC-ROC | AUC-PR |
 |---|---|---|---|---|---|---|---|---|
 | `v1` (livrable 3) | grille sur la validation : 150 / 14 / 5 | 0,475 | 0,186 | 0,550 | 0,279 | — | 0,666 | 0,215 |
-| **`v2` (livrable 4)** | **CrossValidator par patient : 150 / 10 / 1** | **0,501** | **0,190** | **0,539** | **0,281** | **0,682** | **0,662** | **0,207** |
+| **`v2` (livrable 4, exécution du 17/12/2026)** | **CrossValidator par patient : 150 / 14 / 5** | **0,474612** | **0,1864** | **0,5503** | **0,2785** | **0,672** | **0,6655** | **0,2149** |
 
-Lecture : `v2` n'est **pas** plus performant que `v1` — les écarts (±0,01) sont du même ordre que l'écart-type de la validation croisée. Son intérêt est ailleurs : un réglage obtenu par une méthode plus rigoureuse (k-fold par patient), un modèle plus léger (profondeur 10, entraînement en 58 s) et les **niveaux de risque** nécessaires au livrable 4. `v1` reste dans HDFS ; `LATEST` pointe vers `v2`.
+Lecture : cette exécution a retrouvé les paramètres 150 / 14 / 5 grâce à la validation croisée par patient. Sur le test, les métriques sont identiques à celles du modèle final v1 configuré avec les mêmes paramètres. L’intérêt de v2 est méthodologique (sélection par k-fold par patient) et opérationnel (niveaux de risque dans les métadonnées). `v1` reste conservé dans HDFS ; `LATEST` pointe vers `v2`.
 
 ### Niveaux de risque (analyse prescriptive)
 
@@ -58,17 +58,17 @@ Seuils choisis sur la **validation** puis contrôlés sur le test :
 
 | Niveau | Règle | Action recommandée | Séjours (test) | Réadmis < 30 j (réel) |
 |---|---|---|---|---|
-| `faible` | p1 < 0,5014 | Suivi standard | 67,3 % | **7,9 %** |
-| `moyen` | 0,5014 ≤ p1 < 0,5723 | Appel de suivi dans les 30 jours | 21,9 % | **16,0 %** |
-| `eleve` | p1 ≥ 0,5723 (10 % les plus à risque) | Appel de suivi sous 7 jours + consultation de contrôle | 10,7 % | **25,0 %** |
+| `faible` | p1 < 0,474612 | Suivi standard | 66,0 % | **7,8 %** |
+| `moyen` | 0,474612 ≤ p1 < 0,556638 | Appel de suivi dans les 30 jours | 23,0 % | **15,5 %** |
+| `eleve` | p1 ≥ 0,556638 | Appel de suivi sous 7 jours + consultation de contrôle | 11,0 % | **25,1 %** |
 
-Les patients classés `eleve` sont réadmis **3 fois plus souvent** que les patients `faible` : les niveaux permettent de concentrer le suivi là où il est le plus utile.
+Les patients classés `eleve` sont réadmis environ **3 fois plus souvent** que les patients `faible` : les niveaux permettent de concentrer le suivi là où il est le plus utile.
 
 Extrait de `/models/readmission/v2/metadata.json` lu par le job d'inférence :
 
 ```json
-"seuil": 0.5014,
-"niveaux": {"seuil_moyen": 0.5014, "seuil_eleve": 0.5723},
+"seuil": 0.474612,
+"niveaux": {"seuil_moyen": 0.474612, "seuil_eleve": 0.556638},
 "actions": {
   "faible": "Suivi standard",
   "moyen": "Appel de suivi dans les 30 jours",
