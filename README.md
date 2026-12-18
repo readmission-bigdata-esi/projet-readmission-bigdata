@@ -66,6 +66,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 | `kafka-exporter` | `danielqsj/kafka-exporter:latest` | Métriques Kafka pour Prometheus (profil `monitoring`) | :9308 |
 | `prometheus` | `prom/prometheus:v2.52.0` | Collecte des métriques (profil `monitoring`) | http://localhost:9090 |
 | `grafana` | `grafana/grafana:10.4.3` | Tableau de bord de supervision (profil `monitoring`) | http://localhost:3000 |
+| `airflow` | `apache/airflow:2.10.5-python3.11` | Orchestration de la chaîne batch et ré-entraînement mensuel (profil `orchestration`) | http://localhost:8089 |
 
 ---
 
@@ -815,6 +816,19 @@ Premiers tests de bout en bout, faits avant le passage à `v2` (seuil 0,474612) 
 
 La résilience du livrable 4 est décrite dans [docs/tests_resilience.md](docs/tests_resilience.md).
 
+### 8.4 Orchestration avec Airflow
+
+Apache Airflow enchaîne la chaîne batch dans l'ordre et la planifie chaque mois : préparation des données (L2), puis découpage par patient et ré-entraînement du modèle (L3-L4). Chaque exécution produit une nouvelle version `vN` et met à jour `LATEST` ; l'inférence en streaming la charge sans redémarrage. Détails : [docs/orchestration_airflow.md](docs/orchestration_airflow.md).
+
+```
+attendre_hdfs → qualite → preparation ─┬→ indicateurs → export_postgres
+                                       └→ ml_decoupage → ml_modele_final → modele_actif
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\lancer_airflow.ps1 -Executer   # Airflow sur http://localhost:8089 (admin / admin) + lancement du DAG
+```
+
 ---
 
 ## 9. Documentation
@@ -831,6 +845,7 @@ La résilience du livrable 4 est décrite dans [docs/tests_resilience.md](docs/t
 | [docs/livrable4_inference.md](docs/livrable4_inference.md) | Job d'inférence streaming et contrat PostgreSQL (partie A) |
 | [docs/tests_resilience.md](docs/tests_resilience.md) | Tests de résilience HDFS / Kafka (L1) |
 | [tests/README.md](tests/README.md) | Suite de tests automatisés (rapides + intégration PySpark) |
+| [docs/orchestration_airflow.md](docs/orchestration_airflow.md) | Orchestration Airflow : DAG de la chaîne batch et ré-entraînement mensuel |
 
 ---
 
@@ -849,6 +864,7 @@ La résilience du livrable 4 est décrite dans [docs/tests_resilience.md](docs/t
 ├── ingestion/                # producteur Kafka, schéma des événements, consumer de la DLQ
 ├── streaming/                # jobs Structured Streaming (archivage ; inférence au L4)
 ├── batch/                    # analyse batch : préparation, indicateurs, export PostgreSQL (L2) ; ML (L3)
+├── orchestration/dags/       # DAG Airflow : chaîne batch et ré-entraînement mensuel
 ├── dashboard/                # dashboard Grafana du L4 : voir infra/grafana/dashboard_predictions.json
 ├── notebooks/                # notebooks ML : comparaison des 5 algorithmes, analyse de l'horizon (JupyterLab)
 ├── scripts/                  # téléchargement, démos L1 / L2, vérification, healthcheck
