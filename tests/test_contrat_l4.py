@@ -42,9 +42,10 @@ def test_colonnes_du_job_dans_le_sql_quand_il_existe():
                                  or "unique" in sql)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Captures du job d'inférence sur le cluster (docs/captures/4a_*.png) pas encore faites",
-)
 def test_captures_inference_sur_cluster():
-    assert len(CAPTURES_L4) >= 3
+    attendues = {
+        "4a_spark_ui_inference.png",
+        "4a_console_microlots.png",
+        "4a_niveaux_postgres.png",
+    }
+    assert attendues <= {capture.name for capture in CAPTURES_L4}

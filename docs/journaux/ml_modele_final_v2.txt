@@ -1,38 +1,204 @@
-﻿Paramètres lus dans hdfs://namenode:8020/data/ml/resultats/random_forest_tuning : {'numTrees': 150, 'maxDepth': 10, 'minInstancesPerNode': 1, 'featureSubsetStrategy': 'sqrt'}
+WARNING: Using incubator modules: jdk.incubator.vector
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.3.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /tmp/.ivy2/cache
+The jars for the packages stored in: /tmp/.ivy2/jars
+org.apache.spark#spark-sql-kafka-0-10_2.13 added as a dependency
+org.postgresql#postgresql added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-073d67e8-2d87-42f8-a187-562e63a44088;1.0
+	confs: [default]
+	found org.apache.spark#spark-sql-kafka-0-10_2.13;4.1.3 in central
+	found org.apache.spark#spark-token-provider-kafka-0-10_2.13;4.1.3 in central
+	found org.apache.kafka#kafka-clients;3.9.1 in central
+	found org.lz4#lz4-java;1.8.0 in central
+	found org.xerial.snappy#snappy-java;1.1.10.8 in central
+	found org.slf4j#slf4j-api;2.0.17 in central
+	found org.apache.hadoop#hadoop-client-runtime;3.4.2 in central
+	found org.apache.hadoop#hadoop-client-api;3.4.2 in central
+	found com.google.code.findbugs#jsr305;3.0.0 in central
+	found org.scala-lang.modules#scala-parallel-collections_2.13;1.2.0 in central
+	found org.apache.commons#commons-pool2;2.12.1 in central
+	found org.postgresql#postgresql;42.7.4 in central
+	found org.checkerframework#checker-qual;3.42.0 in central
+:: resolution report :: resolve 244ms :: artifacts dl 5ms
+	:: modules in use:
+	com.google.code.findbugs#jsr305;3.0.0 from central in [default]
+	org.apache.commons#commons-pool2;2.12.1 from central in [default]
+	org.apache.hadoop#hadoop-client-api;3.4.2 from central in [default]
+	org.apache.hadoop#hadoop-client-runtime;3.4.2 from central in [default]
+	org.apache.kafka#kafka-clients;3.9.1 from central in [default]
+	org.apache.spark#spark-sql-kafka-0-10_2.13;4.1.3 from central in [default]
+	org.apache.spark#spark-token-provider-kafka-0-10_2.13;4.1.3 from central in [default]
+	org.checkerframework#checker-qual;3.42.0 from central in [default]
+	org.lz4#lz4-java;1.8.0 from central in [default]
+	org.postgresql#postgresql;42.7.4 from central in [default]
+	org.scala-lang.modules#scala-parallel-collections_2.13;1.2.0 from central in [default]
+	org.slf4j#slf4j-api;2.0.17 from central in [default]
+	org.xerial.snappy#snappy-java;1.1.10.8 from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   13  |   0   |   0   |   0   ||   13  |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-073d67e8-2d87-42f8-a187-562e63a44088
+	confs: [default]
+	0 artifacts copied, 13 already retrieved (0kB/4ms)
+26/12/17 23:48:48 WARN NativeCodeLoader: Unable to load native-hadoop library for your platform... using builtin-java classes where applicable
+Using Spark's default log4j profile: org/apache/spark/log4j2-defaults.properties
+26/12/17 23:48:49 INFO SparkContext: Running Spark version 4.1.3
+26/12/17 23:48:49 INFO SparkContext: OS info Linux, 7.0.3-zen1-2-zen, amd64
+26/12/17 23:48:49 INFO SparkContext: Java version 17.0.19+10
+26/12/17 23:48:49 INFO ResourceUtils: ==============================================================
+26/12/17 23:48:49 INFO ResourceUtils: No custom resources configured for spark.driver.
+26/12/17 23:48:49 INFO ResourceUtils: ==============================================================
+26/12/17 23:48:49 INFO SparkContext: Submitted application: ml-modele-final
+26/12/17 23:48:49 INFO SecurityManager: Changing view acls to: spark
+26/12/17 23:48:49 INFO SecurityManager: Changing modify acls to: spark
+26/12/17 23:48:49 INFO SecurityManager: Changing view acls groups to: spark
+26/12/17 23:48:49 INFO SecurityManager: Changing modify acls groups to: spark
+26/12/17 23:48:49 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/17 23:48:49 INFO Utils: Successfully started service 'sparkDriver' on port 38805.
+26/12/17 23:48:49 INFO SparkEnv: Registering MapOutputTracker
+26/12/17 23:48:49 INFO SparkEnv: Registering BlockManagerMaster
+26/12/17 23:48:49 INFO BlockManagerMasterEndpoint: Using org.apache.spark.storage.DefaultTopologyMapper for getting topology information
+26/12/17 23:48:49 INFO BlockManagerMasterEndpoint: BlockManagerMasterEndpoint up
+26/12/17 23:48:49 INFO SparkEnv: Registering BlockManagerMasterHeartbeat
+26/12/17 23:48:49 INFO DiskBlockManager: Created local directory at /tmp/blockmgr-34603c14-920c-4c2c-b84b-ef38275f3253
+26/12/17 23:48:49 INFO SparkEnv: Registering OutputCommitCoordinator
+26/12/17 23:48:49 INFO JettyUtils: Start Jetty 0.0.0.0:4040 for SparkUI
+26/12/17 23:48:49 INFO Utils: Successfully started service 'SparkUI' on port 4040.
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar at spark://spark-master:38805/jars/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.postgresql_postgresql-42.7.4.jar at spark://spark-master:38805/jars/org.postgresql_postgresql-42.7.4.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar at spark://spark-master:38805/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar at spark://spark-master:38805/jars/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.kafka_kafka-clients-3.9.1.jar at spark://spark-master:38805/jars/org.apache.kafka_kafka-clients-3.9.1.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/com.google.code.findbugs_jsr305-3.0.0.jar at spark://spark-master:38805/jars/com.google.code.findbugs_jsr305-3.0.0.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.commons_commons-pool2-2.12.1.jar at spark://spark-master:38805/jars/org.apache.commons_commons-pool2-2.12.1.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar at spark://spark-master:38805/jars/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.lz4_lz4-java-1.8.0.jar at spark://spark-master:38805/jars/org.lz4_lz4-java-1.8.0.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.xerial.snappy_snappy-java-1.1.10.8.jar at spark://spark-master:38805/jars/org.xerial.snappy_snappy-java-1.1.10.8.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.slf4j_slf4j-api-2.0.17.jar at spark://spark-master:38805/jars/org.slf4j_slf4j-api-2.0.17.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-api-3.4.2.jar at spark://spark-master:38805/jars/org.apache.hadoop_hadoop-client-api-3.4.2.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added JAR file:///tmp/.ivy2/jars/org.checkerframework_checker-qual-3.42.0.jar at spark://spark-master:38805/jars/org.checkerframework_checker-qual-3.42.0.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar at spark://spark-master:38805/files/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.apache.spark_spark-sql-kafka-0-10_2.13-4.1.3.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.postgresql_postgresql-42.7.4.jar at spark://spark-master:38805/files/org.postgresql_postgresql-42.7.4.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.postgresql_postgresql-42.7.4.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.postgresql_postgresql-42.7.4.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar at spark://spark-master:38805/files/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.apache.spark_spark-token-provider-kafka-0-10_2.13-4.1.3.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar at spark://spark-master:38805/files/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.scala-lang.modules_scala-parallel-collections_2.13-1.2.0.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.kafka_kafka-clients-3.9.1.jar at spark://spark-master:38805/files/org.apache.kafka_kafka-clients-3.9.1.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.kafka_kafka-clients-3.9.1.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.apache.kafka_kafka-clients-3.9.1.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/com.google.code.findbugs_jsr305-3.0.0.jar at spark://spark-master:38805/files/com.google.code.findbugs_jsr305-3.0.0.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/com.google.code.findbugs_jsr305-3.0.0.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/com.google.code.findbugs_jsr305-3.0.0.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.commons_commons-pool2-2.12.1.jar at spark://spark-master:38805/files/org.apache.commons_commons-pool2-2.12.1.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.commons_commons-pool2-2.12.1.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.apache.commons_commons-pool2-2.12.1.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar at spark://spark-master:38805/files/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.apache.hadoop_hadoop-client-runtime-3.4.2.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.lz4_lz4-java-1.8.0.jar at spark://spark-master:38805/files/org.lz4_lz4-java-1.8.0.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.lz4_lz4-java-1.8.0.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.lz4_lz4-java-1.8.0.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.xerial.snappy_snappy-java-1.1.10.8.jar at spark://spark-master:38805/files/org.xerial.snappy_snappy-java-1.1.10.8.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.xerial.snappy_snappy-java-1.1.10.8.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.xerial.snappy_snappy-java-1.1.10.8.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.slf4j_slf4j-api-2.0.17.jar at spark://spark-master:38805/files/org.slf4j_slf4j-api-2.0.17.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.slf4j_slf4j-api-2.0.17.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.slf4j_slf4j-api-2.0.17.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-api-3.4.2.jar at spark://spark-master:38805/files/org.apache.hadoop_hadoop-client-api-3.4.2.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.apache.hadoop_hadoop-client-api-3.4.2.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.apache.hadoop_hadoop-client-api-3.4.2.jar
+26/12/17 23:48:49 INFO SparkContext: Added file file:///tmp/.ivy2/jars/org.checkerframework_checker-qual-3.42.0.jar at spark://spark-master:38805/files/org.checkerframework_checker-qual-3.42.0.jar with timestamp 1797551329122
+26/12/17 23:48:49 INFO Utils: Copying /tmp/.ivy2/jars/org.checkerframework_checker-qual-3.42.0.jar to /tmp/spark-15a445d8-525b-4965-b496-64d8b1b2fd3b/userFiles-f2beb142-af41-4db9-af47-32cf6736ea60/org.checkerframework_checker-qual-3.42.0.jar
+26/12/17 23:48:49 INFO ResourceProfile: Default ResourceProfile created, executor resources: Map(cores -> name: cores, amount: 1, script: , vendor: , memory -> name: memory, amount: 1024, script: , vendor: , offHeap -> name: offHeap, amount: 0, script: , vendor: ), task resources: Map(cpus -> name: cpus, amount: 1.0)
+26/12/17 23:48:49 INFO ResourceProfile: Limiting resource is cpus at 1 tasks per executor
+26/12/17 23:48:49 INFO ResourceProfileManager: Added ResourceProfile id: 0
+26/12/17 23:48:49 INFO SecurityManager: Changing view acls to: spark
+26/12/17 23:48:49 INFO SecurityManager: Changing modify acls to: spark
+26/12/17 23:48:49 INFO SecurityManager: Changing view acls groups to: spark
+26/12/17 23:48:49 INFO SecurityManager: Changing modify acls groups to: spark
+26/12/17 23:48:49 INFO SecurityManager: SecurityManager: authentication disabled; ui acls disabled; users with view permissions: spark groups with view permissions: EMPTY; users with modify permissions: spark; groups with modify permissions: EMPTY; RPC SSL disabled
+26/12/17 23:48:49 INFO StandaloneAppClient$ClientEndpoint: Connecting to master spark://spark-master:7077...
+26/12/17 23:48:49 INFO TransportClientFactory: Successfully created connection to spark-master/172.25.0.10:7077 after 14 ms (0 ms spent in bootstraps)
+26/12/17 23:48:49 INFO StandaloneSchedulerBackend: Connected to Spark cluster with app ID app-20261217234849-0001
+26/12/17 23:48:49 INFO StandaloneAppClient$ClientEndpoint: Executor added: app-20261217234849-0001/0 on worker-20261217213154-172.25.0.13-38077 (172.25.0.13:38077) with 1 core(s)
+26/12/17 23:48:49 INFO StandaloneSchedulerBackend: Granted executor ID app-20261217234849-0001/0 on hostPort 172.25.0.13:38077 with 1 core(s), 1024.0 MiB RAM
+26/12/17 23:48:49 INFO StandaloneAppClient$ClientEndpoint: Executor added: app-20261217234849-0001/1 on worker-20261217213154-172.25.0.11-33691 (172.25.0.11:33691) with 1 core(s)
+26/12/17 23:48:49 INFO StandaloneSchedulerBackend: Granted executor ID app-20261217234849-0001/1 on hostPort 172.25.0.11:33691 with 1 core(s), 1024.0 MiB RAM
+26/12/17 23:48:49 INFO Utils: Successfully started service 'org.apache.spark.network.netty.NettyBlockTransferService' on port 43623.
+26/12/17 23:48:49 INFO NettyBlockTransferService: Server created on spark-master:43623
+26/12/17 23:48:49 INFO BlockManager: Using org.apache.spark.storage.RandomBlockReplicationPolicy for block replication policy
+26/12/17 23:48:49 INFO StandaloneAppClient$ClientEndpoint: Executor updated: app-20261217234849-0001/1 is now RUNNING
+26/12/17 23:48:49 INFO StandaloneAppClient$ClientEndpoint: Executor updated: app-20261217234849-0001/0 is now RUNNING
+26/12/17 23:48:49 INFO BlockManagerMaster: Registering BlockManager BlockManagerId(driver, spark-master, 43623, None)
+26/12/17 23:48:49 INFO BlockManagerMasterEndpoint: Registering block manager spark-master:43623 with 434.4 MiB RAM, BlockManagerId(driver, spark-master, 43623, None)
+26/12/17 23:48:49 INFO BlockManagerMaster: Registered BlockManager BlockManagerId(driver, spark-master, 43623, None)
+26/12/17 23:48:49 INFO BlockManager: Initialized BlockManager: BlockManagerId(driver, spark-master, 43623, None)
+26/12/17 23:48:49 INFO StandaloneSchedulerBackend: SchedulerBackend is ready for scheduling beginning after reached minRegisteredResourcesRatio: 0.0
+26/12/17 23:48:51 INFO StandaloneSchedulerBackend$StandaloneDriverEndpoint: Registered executor NettyRpcEndpointRef(spark-client://Executor) (172.25.0.11:35124) with ID 1, ResourceProfileId 0
+26/12/17 23:48:51 INFO StandaloneSchedulerBackend$StandaloneDriverEndpoint: Registered executor NettyRpcEndpointRef(spark-client://Executor) (172.25.0.13:60974) with ID 0, ResourceProfileId 0
+26/12/17 23:48:55 WARN SparkStringUtils: Truncated the string representation of a plan since it was too large. This behavior can be adjusted by setting 'spark.sql.debug.maxToStringFields'.
+Paramètres lus dans hdfs://namenode:8020/data/ml/resultats/random_forest_tuning : {'numTrees': 150, 'maxDepth': 14, 'minInstancesPerNode': 5, 'featureSubsetStrategy': 'sqrt'}
 
 ===== ENTRAÎNEMENT DU MODÈLE FINAL =====
-Entraînement terminé en 58.3 s
-Seuil choisi sur la validation : 0.5014
+26/12/17 23:49:09 WARN DAGScheduler: Broadcasting large task binary with size 1239.8 KiB
+26/12/17 23:49:11 WARN DAGScheduler: Broadcasting large task binary with size 1866.8 KiB
+26/12/17 23:49:14 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:49:17 WARN DAGScheduler: Broadcasting large task binary with size 4.3 MiB
+26/12/17 23:49:20 WARN DAGScheduler: Broadcasting large task binary with size 6.5 MiB
+26/12/17 23:49:23 WARN DAGScheduler: Broadcasting large task binary with size 1035.5 KiB
+26/12/17 23:49:24 WARN DAGScheduler: Broadcasting large task binary with size 9.4 MiB
+26/12/17 23:49:28 WARN DAGScheduler: Broadcasting large task binary with size 1421.0 KiB
+26/12/17 23:49:28 WARN DAGScheduler: Broadcasting large task binary with size 13.4 MiB
+26/12/17 23:49:34 WARN DAGScheduler: Broadcasting large task binary with size 1874.3 KiB
+26/12/17 23:49:35 WARN DAGScheduler: Broadcasting large task binary with size 18.3 MiB
+26/12/17 23:49:40 WARN DAGScheduler: Broadcasting large task binary with size 2.3 MiB
+26/12/17 23:49:42 WARN DAGScheduler: Broadcasting large task binary with size 24.2 MiB
+26/12/17 23:49:49 WARN DAGScheduler: Broadcasting large task binary with size 2.8 MiB
+26/12/17 23:49:50 WARN DAGScheduler: Broadcasting large task binary with size 31.2 MiB
+26/12/17 23:49:58 WARN DAGScheduler: Broadcasting large task binary with size 3.3 MiB
+Entraînement terminé en 64.2 s
+26/12/17 23:50:00 WARN DAGScheduler: Broadcasting large task binary with size 17.5 MiB
+Seuil choisi sur la validation : 0.4746
+26/12/17 23:50:04 WARN DAGScheduler: Broadcasting large task binary with size 17.5 MiB
+26/12/17 23:50:06 WARN DAGScheduler: Broadcasting large task binary with size 17.6 MiB
+26/12/17 23:50:09 WARN DAGScheduler: Broadcasting large task binary with size 17.6 MiB
 
------ Modèle final - test (seuil 0.501) -----
+----- Modèle final - test (seuil 0.475) -----
                   prédit 0   prédit 1
-  réel 0 (non)      12118       5175
-  réel 1 (<30 j)     1036       1212
-  precision=0.1898  rappel=0.5391  f1=0.2807  exactitude=0.6822  seuil=0.501  auc_roc=0.6616  auc_pr=0.2073
+  réel 0 (non)      11895       5398
+  réel 1 (<30 j)     1011       1237
+  precision=0.1864  rappel=0.5503  f1=0.2785  exactitude=0.672  seuil=0.475  auc_roc=0.6655  auc_pr=0.2149
+26/12/17 23:50:12 WARN DAGScheduler: Broadcasting large task binary with size 17.5 MiB
+26/12/17 23:50:14 WARN DAGScheduler: Broadcasting large task binary with size 17.6 MiB
+26/12/17 23:50:17 WARN DAGScheduler: Broadcasting large task binary with size 17.6 MiB
 
 Colonne 'prediction' identique au seuil sur p1 : OUI
+26/12/17 23:50:19 WARN DAGScheduler: Broadcasting large task binary with size 17.6 MiB
+26/12/17 23:50:22 WARN DAGScheduler: Broadcasting large task binary with size 17.4 MiB
 
-Niveaux de risque : moyen si p1 >= 0.5014, eleve si p1 >= 0.5723
+Niveaux de risque : moyen si p1 >= 0.4746, eleve si p1 >= 0.5566
+26/12/17 23:50:23 WARN DAGScheduler: Broadcasting large task binary with size 17.6 MiB
+26/12/17 23:50:26 WARN DAGScheduler: Broadcasting large task binary with size 17.4 MiB
 
   niveau   séjours   part   taux réel de réadmission < 30 j
-  faible     13154   67.3 %     7.9 %
-  moyen       4288   21.9 %    16.0 %
-  eleve       2099   10.7 %    25.0 %
+  faible     12906   66.0 %     7.8 %
+  moyen       4486   23.0 %    15.5 %
+  eleve       2149   11.0 %    25.1 %
+26/12/17 23:50:28 WARN TaskSetManager: Stage 129 contains a task of very large size (20304 KiB). The maximum recommended task size is 1000 KiB.
 
 Modèle sauvegardé : hdfs://namenode:8020/models/readmission/v2
 LATEST -> v2
 
 ===== TEST D'INFÉRENCE (modèle rechargé, événements bruts) =====
+26/12/17 23:50:32 WARN DAGScheduler: Broadcasting large task binary with size 17.8 MiB
 +------------+------+----------+-------+
 |encounter_id|p1    |prediction|attendu|
 +------------+------+----------+-------+
-|55842       |0.3978|0.0       |0      |
-|12522       |0.4422|0.0       |0      |
-|15738       |0.5151|1.0       |1      |
-|62256       |0.3608|0.0       |0      |
-|77076       |0.4317|0.0       |0      |
+|310223186   |0.3286|0.0       |0      |
+|310230710   |0.5148|1.0       |1      |
+|310249460   |0.3594|0.0       |0      |
+|310271828   |0.4827|1.0       |1      |
+|310699838   |0.3672|0.0       |0      |
 +------------+------+----------+-------+
 
+26/12/17 23:50:33 WARN DAGScheduler: Broadcasting large task binary with size 17.8 MiB
 Prédictions incohérentes avec le seuil : 0 sur 5
 
 Résultats enregistrés dans : hdfs://namenode:8020/data/ml/resultats

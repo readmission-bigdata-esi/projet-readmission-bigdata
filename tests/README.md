@@ -31,12 +31,12 @@ PySpark installé, ils sont **ignorés** et non comptés comme des échecs.
 | `test_docs.py` | tous les liens locaux du README existent, §8 et §12 présents |
 | `test_integration.py` | fuite patient avec `seau_patient`, pipeline ML sur données synthétiques, `predire()` (seuils/niveaux/renommage de la cible) |
 
-## État connu (attendu)
+## État connu
 
-Un test reste marqué `xfail(strict=True)` : il documente les captures du job
-d'inférence sur le cluster (`docs/captures/4a_*.png`) qui ne sont pas encore
-faites. Il ne rend pas la suite rouge ; le jour où les captures existent, pytest
-signale un **XPASS** : penser alors à retirer le marqueur `xfail`.
+Les trois captures du job d'inférence sur le cluster sont versionnées dans
+`docs/captures/` et intégrées au README. Un test normal vérifie la présence des
+trois fichiers ; la suite ne comporte plus d'échec attendu (`xfail`) pour ce
+livrable.
 
 `infra/postgres/init_livrable4.sql` est désormais livré : le test qui le
 contrôlait est un test normal (et vérifie les 12 colonnes et le trigger).
