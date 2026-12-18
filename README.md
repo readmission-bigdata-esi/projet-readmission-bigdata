@@ -133,7 +133,7 @@ La cible `readmitted` voyage dans l'événement **uniquement** pour l'entraînem
 ```powershell
 docker compose up -d                                                     # cluster : HDFS, Spark, Kafka, Kafka UI
 powershell -ExecutionPolicy Bypass -File scripts\start_archive.ps1       # archivage Kafka -> HDFS (Structured Streaming)
-docker compose --profile ingestion up -d producer                        # producteur : rejoue le CSV (20 évts/s)
+docker compose --profile ingestion up
 docker compose logs -f producer                                          # suivi (Ctrl+C pour quitter)
 powershell -ExecutionPolicy Bypass -File scripts\verify_livrable1.ps1    # vérification de toute la chaîne
 python scripts\healthcheck.py                                            # état HDFS / Kafka / Spark (code 0 = OK)
@@ -787,16 +787,6 @@ Lecture :
 - **Les niveaux sont utiles** : les patients « élevé » sont réadmis environ 4 fois plus souvent que les « faible » (29,7 % contre 7,6 %).
 - **Latence ≈ 15 s** : elle vient surtout de l'attente du micro-lot suivant (trigger de 20 s), pas du calcul.
 
-#### Captures
-
-| ![](docs/captures/40_l4_dashboard_vue_generale.png) | ![](docs/captures/41_l4_patients_a_suivre.png) |
-|---|---|
-| **L4 · Dashboard Grafana** en direct (flux continu, 120 prédictions / minute) : chiffres clés et modèle utilisé, niveaux, patients à suivre, vérification du modèle. | **L4 · Patients à suivre** : séjours à risque élevé, triés par probabilité, avec l'action recommandée. |
-| ![](docs/captures/42_l4_verification_modele.png) | ![](docs/captures/4a_spark_ui_inference.png) |
-| **L4 · Vérification du modèle** : taux réel de réadmission par niveau, matrice de confusion, exactitude, précision, rappel et F1. | **L4 · Spark** : l'archivage et l'inférence tournent en même temps, 1 executor chacun. |
-| ![](docs/captures/4a_hdfs_modeles_v2.png) | ![](docs/captures/4a_checkpoint_inference.png) |
-| **L4 · HDFS** : modèles `v1` et `v2`, `LATEST` pointe vers `v2`. | **L4 · Checkpoint** de l'inférence dans HDFS (reprise sans perte ni doublon). |
-
 #### Validation de la chaîne (17/12/2026, modèle `v1`)
 
 Premiers tests de bout en bout, faits avant le passage à `v2` (seuil 0,474612) :
@@ -831,6 +821,7 @@ La résilience du livrable 4 est décrite dans [docs/tests_resilience.md](docs/t
 | [docs/livrable4_inference.md](docs/livrable4_inference.md) | Job d'inférence streaming et contrat PostgreSQL (partie A) |
 | [docs/tests_resilience.md](docs/tests_resilience.md) | Tests de résilience HDFS / Kafka (L1) |
 | [tests/README.md](tests/README.md) | Suite de tests automatisés (rapides + intégration PySpark) |
+| [docs/script_soutenance.md](docs/script_soutenance.md) | Script complet de soutenance : phases, contributions, lancement détaillé, démonstration et questions du jury |
 
 ---
 
