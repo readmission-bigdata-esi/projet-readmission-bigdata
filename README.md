@@ -42,7 +42,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 | **1** | Cluster Docker, figure d'architecture, couche d'ingestion Kafka → HDFS | ✅ terminé | [§ 5](#5-livrable-1--cluster-et-couche-dingestion) |
 | **2** | Kafka → Spark → HDFS → analyse batch (préparation des données, indicateurs Spark SQL, export PostgreSQL) | ✅ terminé | [§ 6](#6-livrable-2--analyse-batch) |
 | **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés (5 dans le notebook de comparaison), tuning du Random Forest, modèle versionné | ✅ terminé | [§ 7](#7-livrable-3--pipeline-ml) |
-| **4** | Modèle v2, inférence temps réel → PostgreSQL → tableau de bord | ✅ terminé — inférence v1/v2 exécutée sur le cluster | [§ 8](#8-livrable-4--inférence-en-temps-réel-et-analyse-prescriptive) |
+| **4** | Modèle v2, inférence temps réel → PostgreSQL → tableau de bord Grafana | ✅ terminé | [§ 8](#8-livrable-4--inférence-en-temps-réel-et-analyse-prescriptive) |
 
 ---
 
@@ -55,7 +55,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 | Conteneur | Image (version fixée) | Rôle | Accès hôte |
 |---|---|---|---|
 | `namenode` | `apache/hadoop:3.4.2` | NameNode HDFS (métadonnées) | http://localhost:9870 |
-| `datanode1`, `datanode2` | `apache/hadoop:3.4.2` | Data
+| `datanode1`, `datanode2` | `apache/hadoop:3.4.2` | DataNodes, **réplication 2**, volumes distincts | — |
 | `spark-master` | `apache/spark:4.1.3` (+ numpy) | Master Spark standalone, soumission des jobs | http://localhost:8080 · :4040 |
 | `spark-worker-1`, `spark-worker-2` | idem | Workers (executors) | http://localhost:18081 · :18082 |
 | `kafka` | `apache/kafka:4.2.2` | Broker Kafka en mode KRaft (sans ZooKeeper) | `localhost:29092` |
@@ -108,7 +108,7 @@ services:
 
 ## 5. Livrable 1 — Cluster et couche d'ingestion
 
-**Attendu :** cluster créé, figure d'architecture, couche d'ingestion avec Kafka, le
+**Attendu :** cluster créé, figure d'architecture, couche d'ingestion avec Kafka, le tout sur GitHub. ✅
 
 ### 5.1 Ce qui a été réalisé
 
@@ -477,8 +477,8 @@ Le job `batch/ml_erreurs.py` charge le modèle final (`LATEST = v1`), classe cha
 
 | | prédit non | prédit réadmis |
 |---|---|---|
-| **réellement non** | 11 895 | 5 398 (faux positifs) |
-| **réellement réadmis** | 1 011 (faux négatifs) | 1 237 (VP) |
+| **réellement non** | 11 895 (VN) | 5 398 (FP) |
+| **réellement réadmis** | 1 011 (FN) | 1 237 (VP) |
 
 **Patients réadmis manqués (FN vs VP) :**
 
@@ -649,7 +649,7 @@ Huit configurations Random Forest ont été testées. Le meilleur modèle est ch
 | 7 | 150 | 14 | 1 | 0.2064 | 0.2867 |
 | 8 | 150 | 14 | 5 | 0.2084 | 0.2881 |
 
-Le meilleur réglage est : `numTrees=150`, `maxDepth=14`, `minInstancesPerNode=5`, `featureSubsetStrategy=sqrt`. Le seuil choisi sur la validation est `0,4683`.
+Le meilleur réglage est : `numTrees=150`, `maxDepth=14`, `minInstancesPerNode=5`, `featureSubsetStrategy=sqrt`. Le seuil choisi sur la validation est `0.4683`.
 
 Sur le jeu de test, le modèle réglé obtient : précision `0.1847`, rappel `0.5801`, F1-score `0.2801`, AUC-ROC `0.6676` et AUC-PR `0.2168`.
 
@@ -705,7 +705,16 @@ Prédictions incohérentes avec le seuil : 0 sur 5
 | ![](docs/captures/31_ml_modele_final.png) | ![](docs/captures/32_ml_versionnage_hdfs.png) |
 | **L3 · Modèle final** : matrice de confusion, `prediction` identique au seuil, test d'inférence. | **L3 · Versionnage HDFS** : `/models/readmission/v1`, `LATEST` et `metadata.json`. |
 
----
+### Notebook — comparaison de 5 algorithmes
+
+[`notebooks/comparaison_5_modeles.ipynb`](notebooks/comparaison_5_modeles.ipynb) compare, dans les mêmes conditions (mêmes jeux par patient, mêmes variables, poids de classe, seuil choisi sur la validation, test utilisé une seule fois) :
+régression logistique, SVM linéaire, arbre de décision, Random Forest et Gradient-Boosted Trees.
+Analyse complémentaire : [`notebooks/analyse_horizon_readmission.ipynb`](notebooks/analyse_horizon_readmission.ipynb) compare, avec le même Random Forest, la cible < 30 jours (tâche principale) et la réadmission à tout horizon.
+Les notebooks tournent sur le cluster (JupyterLab, profil `notebook`) :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\lancer_notebook.ps1   # puis http://localhost:8888
+```
 
 ## 8. Livrable 4 — Inférence en temps réel et analyse prescriptive
 
@@ -728,26 +737,69 @@ Le job relit `LATEST` à chaque micro-lot : le passage de `v1` à `v2` se fait s
 ### 8.1 Lancement
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts\demo_livrable4.ps1
-docker compose --profile monitoring up -d grafana
-docker compose --profile ingestion run --rm
+powershell -ExecutionPolicy Bypass -File scripts\demo_livrable4.ps1      # options : -Evenements 1000 -Debut 50000 -Debit 5
 ```
 
+Le script démarre le cluster, PostgreSQL et Grafana, applique `init_livrable4.sql` (relançable), lance l'archivage et l'inférence (1 executor chacun), publie les sorties d'hôpital puis affiche les contrôles (doublons, version du modèle, niveaux, latence, performance en direct). Le modèle `v2` doit être présent dans HDFS (`scripts\lancer_modele_v2.ps1`, ≈ 20 min, une seule fois).
+
 Tableau de bord : http://localhost:3000 (admin / admin), « Réadmissions — suivi en temps réel ». Journal du job : `docker exec spark-master tail -f /tmp/inference.log`.
+
+Pour montrer le tableau de bord **en direct** (chiffres qui changent toutes les 10 s), on laisse ensuite le producteur publier en continu, en arrière-plan :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\flux_continu.ps1             # 2 événements / s, reprend après les lignes déjà notées
+powershell -ExecutionPolicy Bypass -File scripts\flux_continu.ps1 -Arreter    # arrêt
+```
+
+Le tableau de bord se lit de haut en bas : ① chiffres clés (dont le modèle utilisé), ② répartition des niveaux, ③ patients à appeler en priorité avec l'action, puis la vérification du modèle avec la vraie réadmission du dataset : ④ taux réel de réadmission par niveau, ⑤ matrice de confusion, ⑥ exactitude, précision, rappel et F1.
 
 ### 8.2 Niveaux de risque
 
 | Niveau | Règle sur `p1` (v2) | Action recommandée | Réadmis réels (test) |
 |---|---|---|---|
-| faible | p1 < 0,474612 | Suivi standard | 7,8 % |
-| moyen | 0,474612 ≤ p1 < 0,556638 | Appel de suivi dans les 30 jours | 15,5 % |
-| élevé | p1 ≥ 0,556638 | Appel de suivi sous 7 jours + consultation de contrôle | 25,1 % |
+| faible | p1 < 0,5014 | Suivi standard | 7,9 % |
+| moyen | 0,5014 ≤ p1 < 0,5723 | Appel de suivi dans les 30 jours | 16,0 % |
+| élevé | p1 ≥ 0,5723 (10 % les plus à risque) | Appel de suivi sous 7 jours + consultation de contrôle | 25,0 % |
 
-> `LATEST` pointe désormais vers `v2` dans HDFS. Le modèle conserve `v1` comme version précédente.
+> Avec un HDFS qui ne contient que `v1`, le job applique le seuil de `v1` (0,4746) et un `seuil_eleve` provisoire de 0,60 : les niveaux ne sont alors pas ceux ci-dessus. La démonstration finale utilise `v2`.
 
 ### 8.3 Résultats de l'exécution sur le cluster
 
-Exécution du 17/12/2026 avec `LATEST = v1` (seuil 0,474612), image Spark reconstruite depuis `main` :
+#### Exécution finale avec le modèle `v2` (17/12/2026)
+
+`scripts\demo_livrable4.ps1` : 1 000 sorties d'hôpital (lignes 50 000 à 50 999 du CSV) publiées à 5 événements / s pendant que l'archivage et l'inférence tournent en même temps (1 executor chacun).
+
+| Mesure | Valeur |
+|---|---|
+| Modèle chargé par le job | **`v2`** (`seuil_moyen` = 0,5014, `seuil_eleve` = 0,5723) |
+| Prédictions stockées / séjours distincts / doublons | **1 000 / 1 000 / 0** |
+| Répartition des niveaux | faible 686 (68,6 %) · moyen 196 (19,6 %) · **élevé 118 (11,8 %)** |
+| Latence moyenne Kafka → PostgreSQL | **14,6 s** (micro-lots de 20 s) |
+| Précision / rappel / F1 en direct | **0,19 / 0,54 / 0,29** |
+| Matrice de confusion en direct | VP 61 · FN 52 · FP 253 · VN 634 |
+| Exactitude en direct | 0,70 (un modèle qui répond toujours « non » : 0,89) |
+| Réadmis réels par niveau | faible **7,6 %** · moyen **13,3 %** · élevé **29,7 %** |
+
+Lecture :
+- **11,8 % de séjours « élevé »** : proche des 10 % attendus, puisque `seuil_eleve` est le quantile 90 % des probabilités de la validation.
+- **Précision, rappel et F1 en direct ≈ ceux du test** du modèle `v2` (0,190 / 0,539 / 0,281) : le modèle se comporte en flux comme sur le jeu de test. Ces mesures restent indicatives : les lignes rejouées sont des séjours historiques, dont certains patients faisaient partie de l'entraînement.
+- **Exactitude 0,70 < 0,89 du modèle « toujours non »** : avec 11 % de réadmis, répondre toujours « non » donne une meilleure exactitude mais ne détecte personne. C'est pour cela que le modèle est jugé sur le rappel, la précision et le F1.
+- **Les niveaux sont utiles** : les patients « élevé » sont réadmis environ 4 fois plus souvent que les « faible » (29,7 % contre 7,6 %).
+- **Latence ≈ 15 s** : elle vient surtout de l'attente du micro-lot suivant (trigger de 20 s), pas du calcul.
+
+#### Captures
+
+| ![](docs/captures/40_l4_dashboard_vue_generale.png) | ![](docs/captures/41_l4_patients_a_suivre.png) |
+|---|---|
+| **L4 · Dashboard Grafana** en direct (flux continu, 120 prédictions / minute) : chiffres clés et modèle utilisé, niveaux, patients à suivre, vérification du modèle. | **L4 · Patients à suivre** : séjours à risque élevé, triés par probabilité, avec l'action recommandée. |
+| ![](docs/captures/42_l4_verification_modele.png) | ![](docs/captures/4a_spark_ui_inference.png) |
+| **L4 · Vérification du modèle** : taux réel de réadmission par niveau, matrice de confusion, exactitude, précision, rappel et F1. | **L4 · Spark** : l'archivage et l'inférence tournent en même temps, 1 executor chacun. |
+| ![](docs/captures/4a_hdfs_modeles_v2.png) | ![](docs/captures/4a_checkpoint_inference.png) |
+| **L4 · HDFS** : modèles `v1` et `v2`, `LATEST` pointe vers `v2`. | **L4 · Checkpoint** de l'inférence dans HDFS (reprise sans perte ni doublon). |
+
+#### Validation de la chaîne (17/12/2026, modèle `v1`)
+
+Premiers tests de bout en bout, faits avant le passage à `v2` (seuil 0,474612) :
 
 | Mesure | Valeur |
 |---|---|
@@ -762,22 +814,6 @@ Exécution du 17/12/2026 avec `LATEST = v1` (seuil 0,474612), image Spark recons
 | Latence / F1 en direct | non mesurés sur ce jeu (voir le test local dans [docs/livrable4_inference.md](docs/livrable4_inference.md)) |
 
 La résilience du livrable 4 est décrite dans [docs/tests_resilience.md](docs/tests_resilience.md).
-
-### 8.4 Tâches restantes — Zaid (partie A)
-
-- [x] Job d'inférence, scripts et documentation du contrat.
-- [x] Fusion des parties B (Ines) et C (Marya) dans `main`, résolution des conflits README / SQL.
-- [x] Contrat PostgreSQL appliqué au démarrage de PostgreSQL (`docker-compose.yml`) et healthcheck corrigé (port Spark configurable).
-- [x] Tests automatisés verrouillant le contrat d'inférence (§ 12) et CI GitHub Actions.
-- [x] Exécuter la chaîne complète sur le cluster avec `LATEST = v1` : journal dans `/tmp/inference.log` et résultats au § 8.3.
-- [x] Jouer le test « 1 000 événements ⇒ 1 000 lignes » : 0 doublon après rejeu, `predictions_lot` vide, `prediction = p1 >= seuil` vérifié.
-- [x] Exécuter `python -m pytest` avec PySpark local et Java 17 : 20 tests passés.
-- [x] Mettre à jour [docs/livrable4_inference.md](docs/livrable4_inference.md) avec les résultats du cluster et le seuil exact (0,474612).
-- [x] Relancer la validation croisée v2 sur le cluster : 656 s pour 8 configurations × 3 plis.
-- [x] Créer le modèle `v2` : 150 arbres, profondeur 14, `minInstancesPerNode` 5.
-- [x] Mettre `LATEST` vers `v2` dans HDFS tout en conservant `v1` comme version précédente.
-
-Aucune tâche Livrable 4 liée à Zaid ne reste ouverte.
 
 ---
 
@@ -828,7 +864,7 @@ Aucune tâche Livrable 4 liée à Zaid ne reste ouverte.
 | Étudiant | Livrable 1 | Livrable 2 | Livrable 3 | Livrable 4 |
 |---|---|---|---|---|
 | BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique | Modèle v2 (`CrossValidator` par patient, niveaux de risque), notebooks de comparaison, image Jupyter ; intégration des PR |
-| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs | Job d'inférence, scripts, validation croisée v2, création/versionnage du modèle, intégration des parties B/C, tests `tests/`, healthcheck, CI, vérification cluster (§ 8.3), documentation des § 8 / § 12 |
+| AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs | Job d'inférence et scripts, intégration des parties B/C, tests `tests/`, healthcheck, CI, vérification cluster (§ 8.3), documentation des § 8 / § 12 |
 | ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final `v1` versionné, test d'inférence sur événements bruts, clôture du livrable | Dashboard Grafana des prédictions, figure d'architecture, documentation du L4 |
 | KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest, script de démo du livrable 3 | Tables, trigger et vues PostgreSQL du L4, démo et protocole de résilience |
 
@@ -853,45 +889,13 @@ python -m pytest                                                # ajoute les tes
 |---|---|
 | `tests/test_schema.py` | `?` / vide / `NA` → `null`, typage des entiers, clé `patient_nbr`, parité producteur ↔ `evenements.py` |
 | `tests/test_split.py` | seuils 70 / 80, hachage `xxhash64` par patient, absence de découpage aléatoire |
-| `tests/test_modele.py` | `metadata.json` (seuil, niveaux, actions), `prediction = p1 >= seuil`, colonnes exactes du contrat d
+| `tests/test_modele.py` | `metadata.json` (seuil, niveaux, actions), `prediction = p1 >= seuil`, colonnes exactes du contrat d'inférence |
 | `tests/test_contrat_l4.py` | présence de `init_livrable4.sql`, colonnes `predictions_lot`, trigger anti-doublon, captures `4a_*` |
 | `tests/test_docs.py` | liens locaux du README, état réel des livrables 3 et 4 |
 | `tests/test_integration.py` | `seau_patient` sans fuite, pipeline ML sur jeu synthétique, `predire()` (seuils, niveaux, `readmitted` renommée) |
 
 Les tests d'intégration utilisent un Spark `local[2]` et de petits jeux synthétiques : aucun HDFS, Kafka ou PostgreSQL n'est nécessaire. Sans PySpark installé, ils sont **ignorés** (`importorskip`), pas comptés comme des échecs.
 
-Les trois captures `4a_*` du job d'inférence sont versionnées dans `docs/captures/` et vérifiées par un test normal. Avec Python 3.11 et Java 17, la suite complète a passé **20 tests** (`python -m pytest`). Le contrat SQL `init_livrable4.sql` est également testé normalement.
+Un test reste volontairement `xfail(strict=True)` : il documente les captures `4a_*` du job d'inférence sur le cluster. Il ne rend pas la suite rouge ; le jour où elles existent, pytest signale un **XPASS** et il faut alors retirer le marqueur. Le contrat SQL `init_livrable4.sql` est désormais livré et testé normalement.
 
 **CI :** `.github/workflows/tests.yml` lance les tests rapides à chaque *push* / *pull request* ; les tests d'intégration PySpark sont exécutables à la demande (*workflow_dispatch*, Java 17).
-
-#### Captures du livrable 4
-
-**Spark Structured Streaming — requête d'inférence active**
-
-![Spark UI montrant la requête d'inférence en streaming](docs/captures/4a_spark_ui_inference.png)
-
-**Journal des micro-lots d'inférence**
-
-![Journal Spark des micro-lots traités](docs/captures/4a_console_microlots.png)
-
-**Résultats PostgreSQL — répartition des niveaux de risque**
-
-![Résultats PostgreSQL et répartition des niveaux de risque](docs/captures/4a_niveaux_postgres.png)
-
-#### Réexécution de la validation croisée et du modèle v2
-
-Le 18/12/2026, Zaid a relancé les jobs v2 sur le cluster avec les données ML déjà présentes dans HDFS :
-
-| Mesure | Résultat v2 |
-|---|---|
-| Temps de validation croisée | **656 s** pour 8 configurations × 3 plis |
-| Patients présents dans plusieurs plis | **0** |
-| Meilleurs paramètres | 150 arbres · profondeur 14 · `minInstancesPerNode` 5 · `sqrt` |
-| AUC-PR validation moyenne | **0,2102** pour le meilleur réglage |
-| Seuil modèle sur la validation | **0,474612** |
-| Seuil risque élevé sur la validation | **0,556638** |
-| Modèle/test | précision 0,1864 · rappel 0,5503 · F1 0,2785 · AUC-PR 0,2149 |
-| Répartition du test | faible 12 906 (66,0 %) · moyen 4 486 (23,0 %) · élevé 2 149 (11,0 %) |
-| Réadmission réelle par niveau | faible 7,8 % · moyen 15,5 % · élevé 25,1 % |
-| Rechargement du modèle | **v2** disponible dans HDFS ; `LATEST -> v2` |
-| Test d'inférence rechargé | 5 événements bruts · **0 prédiction incohérente** |

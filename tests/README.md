@@ -33,10 +33,9 @@ PySpark installé, ils sont **ignorés** et non comptés comme des échecs.
 
 ## État connu
 
-Les trois captures du job d'inférence sur le cluster sont versionnées dans
-`docs/captures/` et intégrées au README. Un test normal vérifie la présence des
-trois fichiers ; la suite ne comporte plus d'échec attendu (`xfail`) pour ce
-livrable.
+Toute la suite passe : les captures du job d'inférence sur le cluster
+(`docs/captures/4a_*.png`) ont été ajoutées le 17/12/2026, le marqueur `xfail`
+qui les attendait a été retiré.
 
 `infra/postgres/init_livrable4.sql` est désormais livré : le test qui le
 contrôlait est un test normal (et vérifie les 12 colonnes et le trigger).

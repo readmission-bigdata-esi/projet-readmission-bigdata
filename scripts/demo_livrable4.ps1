@@ -1,52 +1,50 @@
-# Pré-requis : pour la démonstration v2, lancer d'abord scripts/lancer_modele_v2.ps1.
-# Le job d'inférence charge ensuite la version pointée par /models/readmission/LATEST.
+# Livrable 4 - démonstration complète : Kafka -> inférence Spark (modèle LATEST) -> PostgreSQL -> Grafana
+# Lancement (depuis la racine du projet) : powershell -ExecutionPolicy Bypass -File scripts\demo_livrable4.ps1
+# Paramètres facultatifs : -Evenements 1000 -Debut 50000 -Debit 5
+
+param(
+    [int]$Evenements = 1000,   # nombre de sorties d'hôpital publiées
+    [int]$Debut = 50000,       # première ligne du CSV rejouée
+    [int]$Debit = 5            # événements par seconde
+)
+
 $ErrorActionPreference = "Stop"
 
-function Invoke-Checked {
-    param(
-        [Parameter(Mandatory = $true)][string]$Etape,
-        [Parameter(Mandatory = $true)][scriptblock]$Commande
-    )
+Write-Host "`n=== 1. Démarrage des services ===" -ForegroundColor Cyan
+docker compose up -d namenode datanode1 datanode2 kafka kafka-init spark-master spark-worker-1 spark-worker-2
+docker compose --profile restitution up -d postgres
+docker compose --profile monitoring up -d grafana
 
-    Write-Host "`n=== $Etape ===" -ForegroundColor Cyan
-    & $Commande
-    if ($LASTEXITCODE -ne 0) {
-        throw "Échec de l'étape : $Etape (code $LASTEXITCODE)."
-    }
-}
-
-Invoke-Checked "1. Démarrage de HDFS, Kafka et Spark" {
-    docker compose up -d namenode datanode1 datanode2 kafka spark-master spark-worker-1 spark-worker-2
-}
-Invoke-Checked "2. Démarrage de PostgreSQL" {
-    docker compose --profile restitution up -d postgres
-}
-Invoke-Checked "3. Attente de la sortie du safe mode HDFS" {
-    docker exec namenode /opt/hadoop/bin/hdfs dfsadmin -safemode wait
+Write-Host "`n=== 2. Attente de HDFS ===" -ForegroundColor Cyan
+docker exec namenode /opt/hadoop/bin/hdfs dfsadmin -safemode wait
+$version = (docker exec namenode /opt/hadoop/bin/hdfs dfs -cat /models/readmission/LATEST).Trim()
+Write-Host "Modèle utilisé par l'inférence : LATEST -> $version"
+if ($version -ne "v2") {
+    Write-Host "Attention : le modèle v2 n'est pas dans ce HDFS (seuils provisoires). Lancer scripts\lancer_modele_v2.ps1." -ForegroundColor Yellow
 }
 
-Invoke-Checked "4. Création des topics Kafka" {
-    docker compose run --rm kafka-init
-}
+Write-Host "`n=== 3. Initialisation PostgreSQL du livrable 4 (relançable) ===" -ForegroundColor Cyan
+Get-Content -Raw infra/postgres/init_livrable4.sql | docker exec -i postgres psql -U readmission -d readmission
 
-Write-Host "`n=== 5. Initialisation du contrat PostgreSQL Livrable 4 ===" -ForegroundColor Cyan
-docker exec postgres sh -lc 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -f /docker-entrypoint-initdb.d/02_init_livrable4.sql'
-if ($LASTEXITCODE -ne 0) {
-    throw "Échec de l'initialisation PostgreSQL (code $LASTEXITCODE)."
-}
+Write-Host "`n=== 4. Archivage et inférence (1 executor chacun) ===" -ForegroundColor Cyan
+powershell -ExecutionPolicy Bypass -File scripts/start_archive.ps1
+powershell -ExecutionPolicy Bypass -File scripts/start_inference.ps1
+Start-Sleep -Seconds 30
 
-Invoke-Checked "6. Démarrage de l'archivage Kafka vers HDFS" {
-    powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "start_archive.ps1")
-}
-Invoke-Checked "7. Démarrage de l'inférence" {
-    powershell -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "start_inference.ps1")
-}
-Invoke-Checked "8. Démarrage de la supervision Grafana" {
-    docker compose --profile monitoring up -d grafana
-}
+Write-Host "`n=== 5. Publication de $Evenements sorties d'hôpital ($Debit / s) ===" -ForegroundColor Cyan
+Write-Host "Tableau de bord en direct : http://localhost:3000 (admin / admin) - « Réadmissions — suivi en temps réel »"
+docker compose --profile ingestion run --rm -e MAX_EVENTS=$Evenements -e START_ROW=$Debut -e EVENTS_PER_SECOND=$Debit producer
 
-Invoke-Checked "9. Vérification des prédictions et niveaux de risque" {
-    docker exec postgres sh -lc 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT COUNT(*) AS total, COUNT(DISTINCT encounter_id) AS distincts FROM predictions; SELECT * FROM v_niveaux;"'
-}
+Write-Host "`n=== 6. Attente des derniers micro-lots (trigger 20 s) ===" -ForegroundColor Cyan
+Start-Sleep -Seconds 60
 
-Write-Host "`nLivrable 4 prêt. Envoyez des événements avec le producteur pour alimenter predictions." -ForegroundColor Green
+Write-Host "`n=== 7. Vérifications ===" -ForegroundColor Cyan
+docker exec postgres psql -U readmission -d readmission -c "SELECT COUNT(*) AS total, COUNT(DISTINCT encounter_id) AS distincts, COUNT(*) - COUNT(DISTINCT encounter_id) AS doublons FROM predictions;"
+docker exec postgres psql -U readmission -d readmission -c "SELECT version_modele, COUNT(*) FROM predictions GROUP BY 1;"
+docker exec postgres psql -U readmission -d readmission -c "SELECT * FROM v_niveaux;"
+docker exec postgres psql -U readmission -d readmission -c "SELECT * FROM v_latence;"
+docker exec postgres psql -U readmission -d readmission -c "SELECT * FROM v_performance_direct;"
+docker exec postgres psql -U readmission -d readmission -c "SELECT COUNT(*) AS lignes_en_attente FROM predictions_lot;"
+
+Write-Host "`n=== Terminé ===" -ForegroundColor Green
+Write-Host "Tableau de bord : http://localhost:3000 - arrêt de l'inférence : scripts\stop_inference.ps1"
