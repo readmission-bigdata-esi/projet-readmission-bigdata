@@ -3,7 +3,7 @@
 **Fichiers :** `streaming/inference_streaming.py`, `streaming/evenements.py` (schéma + parsing partagés, copiés de
 `archive_to_hdfs.py` qui reste inchangé), `scripts/start_inference.ps1` / `.sh`, `scripts/stop_inference.ps1`.
 
-## Paragraphe pour le README (section 8)
+## Principe
 
 Le job `streaming/inference_streaming.py` (Spark Structured Streaming) lit le topic `hospital-discharges`
 avec le même schéma que l'archivage. Au démarrage, il charge le modèle pointé par
@@ -93,7 +93,7 @@ Exécution depuis `main` avec l'image Spark reconstruite et `LATEST = v1` (seuil
 
 ## Modèle v2 appliqué au 17/12/2026
 
-`LATEST` pointe désormais vers `v2` dans HDFS. La nouvelle exécution utilise le seuil 0,474612 et les seuils de risque 0,474612 / 0,556638. Elle a conservé `v1` comme version précédente. Les niveaux testés sont faible 66,0 % (7,8 % réadmis), moyen 23,0 % (15,5 % réadmis) et eleve 11,0 % (25,1 % réadmis).
+`LATEST` pointe désormais vers `v2` dans HDFS (`v1` est conservé). Le job applique le seuil 0,5014 et les seuils de risque 0,5014 / 0,5723 lus dans `metadata.json`. Sur le test, les niveaux donnent faible 67,3 % (7,9 % réadmis), moyen 21,9 % (16,0 % réadmis) et eleve 10,7 % (25,0 % réadmis). Résultats de la démonstration finale avec `v2` : README § 8.3 ; détail du modèle : [livrable4_modele_v2.md](livrable4_modele_v2.md).
 
 ## Captures du cluster (`docs/captures/4a_*.png`)
 
