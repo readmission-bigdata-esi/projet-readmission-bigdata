@@ -6,6 +6,7 @@
 \definecolor{spk}{HTML}{4F46E5}\definecolor{spkbg}{HTML}{EEF2FF}
 \definecolor{hdf}{HTML}{059669}\definecolor{hdfbg}{HTML}{ECFDF5}
 \definecolor{rst}{HTML}{DB2777}\definecolor{rstbg}{HTML}{FDF2F8}
+\definecolor{orc}{HTML}{0E7490}\definecolor{orcbg}{HTML}{ECFEFF}
 \definecolor{ink}{HTML}{1F2937}\definecolor{mut}{HTML}{6B7280}\definecolor{hot}{HTML}{DC2626}
 \begin{document}
 \begin{tikzpicture}[font=\small,
@@ -57,6 +58,14 @@
 \node[box=rst,fill=rstbg,fit=(pg)(dash),label={[text=rst,font=\bfseries]below:\textcircled{\scriptsize 4} RESTITUTION}] (B4) {};
 \end{scope}
 
+
+% ---------------- ORCHESTRATION
+\node[n=orc,minimum width=5.2cm] (airflow) at (12.6,-1.9) {\textbf{airflow} 2.10.5 {\scriptsize :8089}\\[-1pt]{\scriptsize DAG mensuel $\cdot$ chaîne batch + ré-entraînement}\\[-2pt]{\scriptsize nouvelle version vN $\cdot$ mise à jour de LATEST}};
+\begin{scope}[on background layer]
+\node[box=orc,fill=orcbg,fit=(airflow),label={[text=orc,font=\bfseries]below:\textcircled{\scriptsize 5} ORCHESTRATION}] (B5) {};
+\end{scope}
+\draw[a=orc] (airflow.west) -- ++(-1.6,0) |- node[lab=orc,pos=0.25,left]{spark-submit} (jB.west);
+
 % ---------------- FLUX
 \draw[a=ink] (csv) -- node[lab=ink,right]{lecture} (prod);
 \draw[a=ing] (prod) -- node[lab=ing,right]{\textcircled{\tiny 1} JSON / événement} (kafka);
@@ -73,7 +82,7 @@
 % ---------------- TITRE + LEGENDE
 \node[font=\Large\bfseries,text=ink,anchor=south] at (12.8,11.3) {Pipeline Big Data $-$ Prédiction des réadmissions hospitalières des patients diabétiques};
 \node[sub,anchor=north] at (12.8,11.25) {\small Cluster Docker <<~readmission-net~>> $\cdot$ docker compose $\cdot$ versions fixées};
-\node[anchor=north west,align=left,font=\scriptsize] at (6.2,-0.6) {\tikz{\draw[line width=1.2pt] (0,0)--(0.8,0);} implémenté (livrables 1 à 4)\qquad
-\textcolor{ing}{\textbf{orange}} ingestion\quad \textcolor{hdf}{\textbf{vert}} stockage\quad \textcolor{spk}{\textbf{violet}} traitement\quad \textcolor{hot}{\textbf{rouge}} temps réel\quad \textcolor{rst}{\textbf{rose}} restitution};
+\node[anchor=north west,align=left,font=\scriptsize] at (6.2,-4.0) {\tikz{\draw[line width=1.2pt] (0,0)--(0.8,0);} implémenté (livrables 1 à 4)\qquad
+\textcolor{ing}{\textbf{orange}} ingestion\quad \textcolor{hdf}{\textbf{vert}} stockage\quad \textcolor{spk}{\textbf{violet}} traitement\quad \textcolor{hot}{\textbf{rouge}} temps réel\quad \textcolor{rst}{\textbf{rose}} restitution\quad \textcolor{orc}{\textbf{bleu}} orchestration};
 \end{tikzpicture}
 \end{document}
