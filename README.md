@@ -43,6 +43,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 | **2** | Kafka → Spark → HDFS → analyse batch (préparation des données, indicateurs Spark SQL, export PostgreSQL) | ✅ terminé | [§ 6](#6-livrable-2--analyse-batch) |
 | **3** | Pipeline ML : découpage par patient, référence simple, 3 modèles comparés (5 dans le notebook de comparaison), tuning du Random Forest, modèle versionné | ✅ terminé | [§ 7](#7-livrable-3--pipeline-ml) |
 | **4** | Modèle v2, inférence temps réel → PostgreSQL → tableau de bord Grafana | ✅ terminé | [§ 8](#8-livrable-4--inférence-en-temps-réel-et-analyse-prescriptive) |
+| Complément | Orchestration Airflow : chaîne batch et ré-entraînement mensuel | ✅ terminé | [§ 8.4](#84-orchestration-avec-airflow) |
 
 ---
 
@@ -50,7 +51,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 
 ![Architecture](docs/architecture.png)
 
-*Trait plein : réalisé · trait pointillé : livrables suivants.*
+*Source de la figure : [docs/architecture.tex](docs/architecture.tex) (TikZ), version PDF : [docs/architecture.pdf](docs/architecture.pdf).*
 
 | Conteneur | Image (version fixée) | Rôle | Accès hôte |
 |---|---|---|---|
@@ -88,7 +89,7 @@ powershell -ExecutionPolicy Bypass -File scripts\demo_livrable1.ps1      # démo
 powershell -ExecutionPolicy Bypass -File scripts\demo_livrable2.ps1      # démo complète du livrable 2
 ```
 
-**Arrêt :** `docker compose --profile ingestion --profile monitoring --profile restitution down` arrête tout et **conserve les données** (volumes HDFS, Kafka, PostgreSQL). Ajouter `-v` pour repartir de zéro.
+**Arrêt :** `docker compose --profile ingestion --profile monitoring --profile restitution --profile orchestration down` arrête tout et **conserve les données** (volumes HDFS, Kafka, PostgreSQL). Ajouter `-v` pour repartir de zéro.
 
 **Ports déjà occupés :** si 5432 ou 8080 sont pris par un autre service, poser un `docker-compose.override.yml` à la racine du dépôt :
 
@@ -313,7 +314,7 @@ Get-Content infra/postgres/queries.sql | docker exec -i postgres psql -U readmis
 ---
 
 
-### Dashboard Grafana — indicateurs PostgreSQL
+### 6.7 Tableau de bord Grafana — indicateurs PostgreSQL
 
 Un dashboard Grafana lit directement la table PostgreSQL `indicateurs` et affiche le taux global de réadmission ainsi que des graphiques en barres par indicateur : âge, insuline, diagnostic, nombre d’hospitalisations antérieures, durée de séjour, etc.
 
@@ -624,8 +625,7 @@ number_diagnoses            8.18          7.02
 | ![](docs/captures/25_ml_comparaison_spark_ui.png) | ![](docs/captures/26_ml_resultats_hdfs.png) | ![](docs/captures/27_ml_modele_hdfs.png) |
 | **L3 · Spark UI** : jobs de comparaison terminés. | **L3 · Résultats HDFS** : `/data/ml/resultats`. | **L3 · Modèle HDFS** : `LATEST` + `v1`. |
 
----
-### Démonstration automatique
+### 7.6 Démonstration automatique
 
 Pour lancer les jobs disponibles du livrable 3 :
 
@@ -635,7 +635,7 @@ powershell -ExecutionPolicy Bypass -File scripts/demo_livrable3.ps1
 
 Le script démarre les services, lance les jobs ML disponibles et affiche les résultats stockés dans HDFS.
 
-### Réglage Random Forest
+### 7.7 Réglage du Random Forest (grille sur la validation)
 
 Huit configurations Random Forest ont été testées. Le meilleur modèle est choisi selon l’AUC-PR sur le jeu de validation.
 
@@ -654,7 +654,7 @@ Le meilleur réglage est : `numTrees=150`, `maxDepth=14`, `minInstancesPerNode=5
 
 Sur le jeu de test, le modèle réglé obtient : précision `0.1847`, rappel `0.5801`, F1-score `0.2801`, AUC-ROC `0.6676` et AUC-PR `0.2168`.
 
-### Captures d’exécution
+#### Captures d’exécution
 
 **Grille des 8 essais Random Forest**
 
@@ -668,7 +668,7 @@ Sur le jeu de test, le modèle réglé obtient : précision `0.1847`, rappel `0.
 
 ![Résultats HDFS du tuning](docs/captures/30_ml_resultats_hdfs.png)
 
-### Modèle final versionné
+### 7.8 Modèle final versionné
 
 **L3 · Modèle final** (`ml_modele_final.py`, cluster Spark 4.1.3, 26/11/2026) :
 
@@ -706,7 +706,7 @@ Prédictions incohérentes avec le seuil : 0 sur 5
 | ![](docs/captures/31_ml_modele_final.png) | ![](docs/captures/32_ml_versionnage_hdfs.png) |
 | **L3 · Modèle final** : matrice de confusion, `prediction` identique au seuil, test d'inférence. | **L3 · Versionnage HDFS** : `/models/readmission/v1`, `LATEST` et `metadata.json`. |
 
-### Notebook — comparaison de 5 algorithmes
+### 7.9 Notebook — comparaison de 5 algorithmes
 
 [`notebooks/comparaison_5_modeles.ipynb`](notebooks/comparaison_5_modeles.ipynb) compare, dans les mêmes conditions (mêmes jeux par patient, mêmes variables, poids de classe, seuil choisi sur la validation, test utilisé une seule fois) :
 régression logistique, SVM linéaire, arbre de décision, Random Forest et Gradient-Boosted Trees.
@@ -754,7 +754,17 @@ powershell -ExecutionPolicy Bypass -File scripts\flux_continu.ps1 -Arreter    # 
 
 Le tableau de bord se lit de haut en bas : ① chiffres clés (dont le modèle utilisé), ② répartition des niveaux, ③ patients à appeler en priorité avec l'action, puis la vérification du modèle avec la vraie réadmission du dataset : ④ taux réel de réadmission par niveau, ⑤ matrice de confusion, ⑥ exactitude, précision, rappel et F1.
 
-### 8.2 Niveaux de risque
+### 8.2 Modèle v2 et niveaux de risque
+
+Le modèle `v2` est réglé par `CrossValidator` (3 plis **par patient**, critère AUC-PR) : 150 arbres, profondeur 10, 1 séjour minimum par feuille. Détail : [docs/livrable4_modele_v2.md](docs/livrable4_modele_v2.md).
+
+| Modèle (test, 19 541 séjours) | Seuil | Précision | Rappel | F1 | Exactitude | AUC-ROC | AUC-PR |
+|---|---|---|---|---|---|---|---|
+| `v1` (L3, grille sur la validation : 150 / 14 / 5) | 0,475 | 0,186 | 0,550 | 0,279 | 0,672 | 0,666 | 0,215 |
+| **`v2` (L4, validation croisée par patient : 150 / 10 / 1)** | **0,501** | **0,190** | **0,539** | **0,281** | **0,682** | **0,662** | **0,207** |
+
+Les écarts (± 0,01) sont de l'ordre de l'écart-type de la validation croisée : `v2` n'est pas plus performant, mais il est réglé par une méthode plus rigoureuse, plus léger (profondeur 10) et il porte les niveaux de risque.
+
 
 | Niveau | Règle sur `p1` (v2) | Action recommandée | Réadmis réels (test) |
 |---|---|---|---|
