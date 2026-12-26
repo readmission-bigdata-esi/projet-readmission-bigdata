@@ -31,7 +31,8 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 | **Problème** | À la sortie d'hôpital d'un patient diabétique, prédire s'il sera **réhospitalisé dans les 30 jours**. |
 | **Tâche ML** | Classification binaire — Random Forest (Spark MLlib), comparée à deux autres techniques. |
 | **Données** | *Diabetes 130-US Hospitals for Years 1999–2008* (UCI, **101 766 séjours**, licence CC BY 4.0). Détails : [docs/donnees.md](docs/donnees.md). |
-| **Pipeline** | Kafka (ingestion) → Spark Structured Streaming → HDFS (stockage) → Spark SQL / MLlib (analyse) → PostgreSQL (restitution). |
+| **Pipeline** | Kafka (ingestion) → Spark Structured Streaming → HDFS (stockage, voie froide) → Spark SQL / MLlib (analyse et modèle) ; en parallèle, Spark Structured Streaming note chaque événement Kafka avec le modèle (voie chaude) → PostgreSQL → Grafana (restitution). Airflow relance la chaîne batch chaque mois. |
+| **Résultat** | Random Forest `v2` : rappel **0,539**, précision 0,190, F1 0,281 sur le test ; 3 niveaux de risque, chacun avec une action de suivi ; latence moyenne Kafka → PostgreSQL **14,6 s**. |
 
 ---
 
@@ -51,7 +52,19 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 
 ![Architecture](docs/architecture.png)
 
-*Source de la figure : [docs/architecture.tex](docs/architecture.tex) (TikZ), version PDF : [docs/architecture.pdf](docs/architecture.pdf).*
+*Source de la figure : [docs/architecture.tex](docs/architecture.tex) (TikZ), version PDF vectorielle : [docs/architecture.pdf](docs/architecture.pdf).*
+
+**Lecture de la figure** (les numéros suivent un événement) :
+
+| Étape | Couche | Ce qui se passe |
+|---|---|---|
+| ① | Ingestion | `producer` lit le CSV et publie chaque sortie d'hôpital dans le topic `hospital-discharges` (clé `patient_nbr`, `acks=all`, idempotent ; lignes invalides → `hospital-discharges-dlq`). |
+| ② | Voie froide | Job A (`streaming/archive_to_hdfs.py`) lit Kafka en micro-lots et écrit en Parquet dans HDFS. |
+| ③ | Stockage | HDFS : `/data/raw` (archive), `/data/clean` (données préparées), `/models/readmission/vN` + `LATEST` (modèles versionnés), `/checkpoints` (reprise). |
+| ④ | Traitement batch | Job B (`batch/`) : qualité, préparation, indicateurs Spark SQL, découpage par patient, entraînement et versionnage du modèle. |
+| ⑤ | Voie chaude | Job C (`streaming/inference_streaming.py`) relit le même topic, charge le modèle pointé par `LATEST` et calcule probabilité, niveau et action. |
+| ⑥ | Restitution | PostgreSQL (`indicateurs`, `predictions`, vues SQL) → Grafana, actualisé toutes les 10 s. |
+| ⑦ | Orchestration | Airflow déclenche chaque mois la chaîne batch (job B) et le ré-entraînement : nouvelle version `vN`, prise en compte par le job C sans redémarrage. |
 
 | Conteneur | Image (version fixée) | Rôle | Accès hôte |
 |---|---|---|---|
@@ -76,7 +89,7 @@ Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, 
 **Prérequis**
 - Docker Desktop (Windows / macOS) ou Docker Engine + Compose v2.24 ou plus récent.
 - **8 Go de RAM** alloués à Docker, 4 cœurs, environ 6 Go de disque.
-- Ports libres : 9870, 8080 (ou 8085), 18081, 18082, 8090, 4040, 29092, 5432, 9308, 3000, 9090 (modifiables dans `.env` ou par un override). Arrêter d'abord les clusters des TP précédents.
+- Ports libres : 9870, 8080 (ou 8085), 18081, 18082, 8090, 4040, 29092, 5432, 9308, 3000, 9090, 8089 (modifiables dans `.env` ou par un override). Arrêter d'abord les clusters des TP précédents.
 
 **Commandes** (depuis la racine du dépôt, PowerShell ; les scripts `.sh` sont les équivalents Linux) :
 
@@ -85,8 +98,12 @@ Copy-Item .env.example .env                                              # confi
 powershell -ExecutionPolicy Bypass -File scripts\download_dataset.ps1    # dataset UCI dans ./data
 docker compose build spark-master                                        # image Spark du projet
 
-powershell -ExecutionPolicy Bypass -File scripts\demo_livrable1.ps1      # démo complète du livrable 1
-powershell -ExecutionPolicy Bypass -File scripts\demo_livrable2.ps1      # démo complète du livrable 2
+powershell -ExecutionPolicy Bypass -File scripts\demo_livrable1.ps1      # L1 : cluster + ingestion Kafka → HDFS
+powershell -ExecutionPolicy Bypass -File scripts\demo_livrable2.ps1      # L2 : qualité, préparation, indicateurs, export PostgreSQL
+powershell -ExecutionPolicy Bypass -File scripts\demo_livrable3.ps1      # L3 : découpage, modèles, comparaison, modèle v1
+powershell -ExecutionPolicy Bypass -File scripts\lancer_modele_v2.ps1    # L4 : modèle v2 (≈ 20 min, une seule fois)
+powershell -ExecutionPolicy Bypass -File scripts\demo_livrable4.ps1      # L4 : inférence temps réel → PostgreSQL → Grafana
+powershell -ExecutionPolicy Bypass -File scripts\lancer_airflow.ps1 -Executer   # orchestration Airflow (http://localhost:8089)
 ```
 
 **Arrêt :** `docker compose --profile ingestion --profile monitoring --profile restitution --profile orchestration down` arrête tout et **conserve les données** (volumes HDFS, Kafka, PostgreSQL). Ajouter `-v` pour repartir de zéro.
@@ -868,19 +885,19 @@ powershell -ExecutionPolicy Bypass -File scripts\lancer_airflow.ps1 -Executer   
 │   ├── hadoop/               # core-site.xml, hdfs-site.xml (réplication 2)
 │   ├── spark/                # Dockerfile Spark + spark-defaults.conf (connecteur Kafka, driver PostgreSQL)
 │   ├── jupyter/              # image JupyterLab basée sur l'image Spark du cluster
-│   ├── postgres/             # init.sql (table indicateurs), queries.sql (requêtes de vérification)
+│   ├── postgres/             # init.sql (indicateurs), init_livrable4.sql (prédictions, trigger, vues), requêtes de contrôle
 │   ├── prometheus/           # configuration Prometheus (supervision)
 │   └── grafana/              # tableau de bord Grafana + provisioning
 ├── ingestion/                # producteur Kafka, schéma des événements, consumer de la DLQ
-├── streaming/                # jobs Structured Streaming (archivage ; inférence au L4)
+├── streaming/                # jobs Structured Streaming : archivage (job A) et inférence (job C)
 ├── batch/                    # analyse batch : préparation, indicateurs, export PostgreSQL (L2) ; ML (L3)
 ├── orchestration/dags/       # DAG Airflow : chaîne batch et ré-entraînement mensuel
 ├── dashboard/                # dashboard Grafana du L4 : voir infra/grafana/dashboard_predictions.json
 ├── notebooks/                # notebooks ML : comparaison des 5 algorithmes, analyse de l'horizon (JupyterLab)
-├── scripts/                  # téléchargement, démos L1 / L2, vérification, healthcheck
+├── scripts/                  # téléchargement, démos L1 à L4, modèle v2, flux continu, Airflow, healthcheck
 ├── tests/                    # tests automatisés : contrats, schéma, docs, intégration PySpark
 ├── data/                     # dataset (non versionné)
-└── docs/                     # architecture, données, choix techniques, runbook, captures
+└── docs/                     # architecture (TikZ, PDF, PNG), données, choix techniques, runbook, journaux, captures
 ```
 
 ---
@@ -889,12 +906,12 @@ powershell -ExecutionPolicy Bypass -File scripts\lancer_airflow.ps1 -Executer   
 
 | Étudiant | Livrable 1 | Livrable 2 | Livrable 3 | Livrable 4 |
 |---|---|---|---|---|
-| BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique | Modèle v2 (`CrossValidator` par patient, niveaux de risque), notebooks de comparaison, image Jupyter ; intégration des PR |
+| BENRBIB Aymen | Cluster Docker et couche d'ingestion (Kafka → HDFS) | Fiabilité du streaming, préparation des données, script de démo | Découpage par patient, préparation commune des variables, références simples et régression logistique | Modèle v2 (`CrossValidator` par patient, niveaux de risque), notebooks de comparaison, image Jupyter, flux continu du tableau de bord, orchestration Airflow ; intégration des PR |
 | AMIRACHE Zaid | Vérification du pipeline PySpark, supervision Prometheus / Grafana, monitoring DLQ | Indicateurs Spark SQL, export vers PostgreSQL | Random Forest et Gradient-Boosted Trees, comparaison des trois techniques, compromis selon le seuil, analyse des faux positifs / faux négatifs | Job d'inférence et scripts, intégration des parties B/C, tests `tests/`, healthcheck, CI, vérification cluster (§ 8.3), documentation des § 8 / § 12 |
 | ZIANE Marya | Tests de résilience (reprise sur checkpoint Spark, panne d'un DataNode) | Rapport de qualité des données, rapport de résilience complet | Modèle final `v1` versionné, test d'inférence sur événements bruts, clôture du livrable | Dashboard Grafana des prédictions, figure d'architecture, documentation du L4 |
 | KARAM Ines | Choix techniques, fiabilité de l'ingestion (DLQ, healthcheck, runbook) | Base PostgreSQL (`init.sql`, requêtes de contrôle `queries.sql`), documentation du livrable 2 | Tuning du Random Forest, script de démo du livrable 3 | Tables, trigger et vues PostgreSQL du L4, démo et protocole de résilience |
 
-*Répartition des commits (hors fusions) : Aymen 43, Zaid 22, Ines 20, Marya 10.*
+*Répartition des commits (hors fusions) : Aymen 51, Zaid 25, Ines 21, Marya 10.*
 
 ---
 
@@ -919,9 +936,10 @@ python -m pytest                                                # ajoute les tes
 | `tests/test_contrat_l4.py` | présence de `init_livrable4.sql`, colonnes `predictions_lot`, trigger anti-doublon, captures `4a_*` |
 | `tests/test_docs.py` | liens locaux du README, état réel des livrables 3 et 4 |
 | `tests/test_integration.py` | `seau_patient` sans fuite, pipeline ML sur jeu synthétique, `predire()` (seuils, niveaux, `readmitted` renommée) |
+| `tests/test_airflow.py` | DAG `pipeline_batch_readmission` : jobs existants et ordre des tâches, service `airflow` dans le profil `orchestration` |
 
 Les tests d'intégration utilisent un Spark `local[2]` et de petits jeux synthétiques : aucun HDFS, Kafka ou PostgreSQL n'est nécessaire. Sans PySpark installé, ils sont **ignorés** (`importorskip`), pas comptés comme des échecs.
 
-Un test reste volontairement `xfail(strict=True)` : il documente les captures `4a_*` du job d'inférence sur le cluster. Il ne rend pas la suite rouge ; le jour où elles existent, pytest signale un **XPASS** et il faut alors retirer le marqueur. Le contrat SQL `init_livrable4.sql` est désormais livré et testé normalement.
+Les captures `4a_*` du job d'inférence sur le cluster et le contrat SQL `init_livrable4.sql` sont livrés et testés normalement (plus aucun test marqué `xfail`).
 
 **CI :** `.github/workflows/tests.yml` lance les tests rapides à chaque *push* / *pull request* ; les tests d'intégration PySpark sont exécutables à la demande (*workflow_dispatch*, Java 17).
