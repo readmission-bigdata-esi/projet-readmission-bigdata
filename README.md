@@ -1,9 +1,22 @@
 # Prédiction des réadmissions hospitalières des patients diabétiques à l'aide d'une architecture Big Data
 
 [![Tests](https://github.com/readmission-bigdata-esi/projet-readmission-bigdata/actions/workflows/tests.yml/badge.svg)](https://github.com/readmission-bigdata-esi/projet-readmission-bigdata/actions/workflows/tests.yml)
+![Spark](https://img.shields.io/badge/Spark-4.1.3-E25A1C?logo=apachespark&logoColor=white)
+![Kafka](https://img.shields.io/badge/Kafka-4.2.2_KRaft-231F20?logo=apachekafka&logoColor=white)
+![Hadoop](https://img.shields.io/badge/HDFS-3.4.2-66CCFF?logo=apachehadoop&logoColor=black)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-10.4-F46800?logo=grafana&logoColor=white)
+![Airflow](https://img.shields.io/badge/Airflow-2.10.5-017CEE?logo=apacheairflow&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker_Compose-cluster-2496ED?logo=docker&logoColor=white)
 
 Projet **Big Data Plateformes / Big Data Analytics** — ESI Rabat, 3A ISITD, 2026-2027
 Encadrante : **Pr. El Ghali Btihal** · Équipe : BENRBIB Aymen, AMIRACHE Zaid, ZIANE Marya, KARAM Ines
+
+> **Livrables finaux** — [Rapport final (PDF)](docs/rapport_final.pdf) · [Architecture](#3-architecture-et-services-du-cluster) · [Lancement](#4-démarrage-rapide) · [Résultats en temps réel](#83-résultats-de-lexécution-sur-le-cluster)
+
+![Tableau de bord Grafana : prédictions en temps réel](docs/captures/40_l4_dashboard_vue_generale.png)
+
+*Tableau de bord Grafana alimenté en continu : chaque sortie d'hôpital reçoit une probabilité de réadmission, un niveau de risque et une action de suivi.*
 
 ---
 
@@ -873,6 +886,7 @@ powershell -ExecutionPolicy Bypass -File scripts\lancer_airflow.ps1 -Executer   
 | [docs/tests_resilience.md](docs/tests_resilience.md) | Tests de résilience HDFS / Kafka (L1) |
 | [tests/README.md](tests/README.md) | Suite de tests automatisés (rapides + intégration PySpark) |
 | [docs/orchestration_airflow.md](docs/orchestration_airflow.md) | Orchestration Airflow : DAG de la chaîne batch et ré-entraînement mensuel |
+| [docs/rapport_final.pdf](docs/rapport_final.pdf) | **Rapport final** (16 pages) : cas métier, architecture, ML, streaming, contributions et bilan |
 
 ---
 

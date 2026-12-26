@@ -44,7 +44,6 @@ docker exec namenode /opt/hadoop/bin/hdfs fsck /data/raw
 - Après la fin du producer, Docker Desktop a été redémarré : les données sont restées dans HDFS (volumes persistants). Le comptage final a été fait le 19/11/2026 à 19:28 (UTC).
 
 ![Kafka UI avant le crash : 32 234 messages à 20:42](img/test1_kafka_avant_crash.png)
-![Reprise : offsets du checkpoint et journal du job (batch 24)](img/test1_reprise.png)
 
 ### Résultats chiffrés
 
