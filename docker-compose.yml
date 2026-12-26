@@ -331,6 +331,34 @@ services:
     profiles: ["notebook"]
     restart: unless-stopped
 
+  # ---------------------------------------------- ORCHESTRATION (profil orchestration)
+  # Airflow standalone (serveur web + ordonnanceur, base SQLite) : DAG pipeline_batch_readmission.
+  # Les tâches lancent spark-submit dans spark-master via le socket Docker (comme docker exec).
+  airflow:
+    image: apache/airflow:2.10.5-python3.11
+    container_name: airflow
+    hostname: airflow
+    user: "${AIRFLOW_UID:-50000}:0"          # groupe root : accès au socket Docker
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "false"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+      AIRFLOW_ADMIN_PASSWORD: ${AIRFLOW_ADMIN_PASSWORD:-admin}
+    command: >-
+      bash -c "airflow db migrate &&
+      (airflow users create --username admin --password $${AIRFLOW_ADMIN_PASSWORD} --role Admin
+      --firstname Admin --lastname Projet --email admin@example.com || true) &&
+      exec airflow standalone"
+    ports:
+      - "${AIRFLOW_UI_PORT:-8089}:8080"        # 8080 côté hôte est déjà pris par l'UI du master Spark
+    volumes:
+      - ./orchestration/dags:/opt/airflow/dags:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - airflow-data:/opt/airflow
+    networks: [bigdata]
+    profiles: ["orchestration"]
+    restart: unless-stopped
+
 networks:
   bigdata:
     name: readmission-net
@@ -343,3 +371,4 @@ volumes:
   postgres-data:
   prometheus-data:
   grafana-data:
+  airflow-data:
